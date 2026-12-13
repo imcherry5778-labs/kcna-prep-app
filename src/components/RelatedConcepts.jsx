@@ -2,6 +2,7 @@ import { useState, useMemo } from 'react';
 import { ChevronDown, ChevronRight, AlertTriangle, Link2, BookMarked } from 'lucide-react';
 import { T, fontHead, fontMono } from '../utils/theme';
 import { renderInline, findRelatedConcepts } from '../utils/conceptRender';
+import { useKo, useKoToggle, KoButton, Ko } from '../utils/ko';
 import config from '../data/config.json';
 import CONCEPTS from '../data/concepts.json';
 
@@ -9,6 +10,8 @@ const DOMAINS = config.domains;
 
 function ConceptRow({ concept, expanded, onToggle }) {
   const dom = DOMAINS[concept.d];
+  const ko = useKo('concepts', concept.id);
+  const koToggle = useKoToggle(concept.id, { enabled: !!ko });
   return (
     <div style={{
       border: `1px solid ${T.border}`,
@@ -46,7 +49,7 @@ function ConceptRow({ concept, expanded, onToggle }) {
           </div>
           {!expanded && (
             <div style={{ fontSize: 12, color: T.textMuted, lineHeight: 1.5 }}>
-              {concept.summary}
+              {renderInline(concept.summary)}
             </div>
           )}
         </div>
@@ -61,11 +64,17 @@ function ConceptRow({ concept, expanded, onToggle }) {
             color: T.text,
           }}
         >
+          {ko && (
+            <div style={{ marginBottom: 8 }}>
+              <KoButton show={koToggle.show} onToggle={koToggle.toggle} />
+            </div>
+          )}
           <div style={{
             fontSize: 13, color: T.textMuted, lineHeight: 1.55,
             fontStyle: 'italic', marginBottom: 10,
           }}>
             {renderInline(concept.summary)}
+            <Ko show={koToggle.show} size={13}>{renderInline(ko?.summary)}</Ko>
           </div>
 
           {concept.points && concept.points.length > 0 && (
@@ -82,7 +91,7 @@ function ConceptRow({ concept, expanded, onToggle }) {
                 color: T.text, fontSize: 13, lineHeight: 1.6,
               }}>
                 {concept.points.map((p, i) => (
-                  <li key={i} style={{ marginBottom: 3 }}>{renderInline(p)}</li>
+                  <li key={i} style={{ marginBottom: 3 }}>{renderInline(p)}<Ko show={koToggle.show} size={13}>{renderInline(ko?.points[i])}</Ko></li>
                 ))}
               </ul>
             </>
@@ -104,7 +113,7 @@ function ConceptRow({ concept, expanded, onToggle }) {
               </div>
               <ul style={{ margin: 0, paddingLeft: 16, color: T.text, fontSize: 12, lineHeight: 1.55 }}>
                 {concept.traps.map((t, i) => (
-                  <li key={i} style={{ marginBottom: 3 }}>{renderInline(t)}</li>
+                  <li key={i} style={{ marginBottom: 3 }}>{renderInline(t)}<Ko show={koToggle.show} size={12}>{renderInline(ko?.traps[i])}</Ko></li>
                 ))}
               </ul>
             </div>

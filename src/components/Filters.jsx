@@ -1,4 +1,4 @@
-import { Filter, Flame } from 'lucide-react';
+import { Filter, Flame, Languages } from 'lucide-react';
 import { T, fontMono } from '../utils/theme';
 import config from '../data/config.json';
 
@@ -45,6 +45,7 @@ export default function Filters({
   sourceFilter, setSourceFilter,
   onlyUnanswered, setOnlyUnanswered,
   onlyWrong, setOnlyWrong,
+  onlyKo, setOnlyKo, koCount,
 }) {
   return (
     <div style={{ marginBottom: 20 }}>
@@ -55,7 +56,7 @@ export default function Filters({
         </button>
         {Object.entries(DOMAINS).map(([k, d]) => (
           <button key={k} onClick={() => setDomainFilter(k)} style={chipStyle(domainFilter === k, d.tone)}>
-            {d.short} · {d.weight}%
+            {d.short} · {d.share}
           </button>
         ))}
       </div>
@@ -77,16 +78,22 @@ export default function Filters({
       {/* Toggles */}
       <div className="flex flex-wrap gap-2">
         <button
-          onClick={() => { setOnlyUnanswered(!onlyUnanswered); setOnlyWrong(false); }}
+          onClick={() => { setOnlyUnanswered(!onlyUnanswered); setOnlyWrong(false); setOnlyKo(false); }}
           style={toggleStyle(onlyUnanswered)}
         >
           <Filter size={11} /> Only unanswered
         </button>
         <button
-          onClick={() => { setOnlyWrong(!onlyWrong); setOnlyUnanswered(false); }}
+          onClick={() => { setOnlyWrong(!onlyWrong); setOnlyUnanswered(false); setOnlyKo(false); }}
           style={toggleStyle(onlyWrong)}
         >
           <Flame size={11} /> Only previously wrong
+        </button>
+        <button
+          onClick={() => { setOnlyKo(!onlyKo); setOnlyUnanswered(false); setOnlyWrong(false); }}
+          style={toggleStyle(onlyKo)}
+        >
+          <Languages size={11} /> 한글 보고 맞힘 · {koCount}
         </button>
       </div>
     </div>

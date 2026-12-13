@@ -5,7 +5,7 @@
 //   users: {
 //     "Fisayo": {
 //       examDate: "2026-04-29T09:00",   // ISO date+time (local) the user is sitting the exam
-//       q: { [questionId]: { correct, attempts, last } },
+//       q: { [questionId]: { correct, attempts, last, ko? } },   // ko: opened the Korean text before answering
 //       f: { [cardId]:   { status, last } },
 //       runs: [ { setId, startedAt, finishedAt, durationMs, score, total, byDomain, answers } ],
 //     }

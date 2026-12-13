@@ -5,7 +5,8 @@ import Modal from './Modal';
 import RelatedConcepts from './RelatedConcepts';
 import FlagButton from './FlagButton';
 import { T, fontBody, fontHead, fontMono } from '../utils/theme';
-import { shuffleArray } from '../utils/helpers';
+import { shuffleArray, optionOrder } from '../utils/helpers';
+import { useKo, useKoToggle, KoButton, Ko } from '../utils/ko';
 import config from '../data/config.json';
 import QUESTIONS from '../data/questions.json';
 import EXAM_SETS from '../data/exam-sets.json';
@@ -124,6 +125,8 @@ function ActiveExam({ set, questions, onFinish, onAbort }) {
   const endsAt = startedAtRef.current + EXAM_DURATION_MS;
 
   const [answers, setAnswers] = useState({});
+  // Fixed for the whole exam so options don't move when navigating back.
+  const [orders] = useState(() => Object.fromEntries(questions.map(q => [q.id, optionOrder(q)])));
   const [flagged, setFlagged] = useState({});
   const [idx, setIdx] = useState(0);
   const [remaining, setRemaining] = useState(EXAM_DURATION_MS);
@@ -159,7 +162,7 @@ function ActiveExam({ set, questions, onFinish, onAbort }) {
       const ans = answers[q.id];
       const isCorrect = ans !== undefined && ans === q.correct;
       if (isCorrect) score += 1;
-      recordedAnswers[q.id] = { picked: ans ?? null, correct: isCorrect };
+      recordedAnswers[q.id] = { picked: ans ?? null, correct: isCorrect, order: orders[q.id] };
       const d = q.d;
       if (!byDomain[d]) byDomain[d] = { total: 0, correct: 0 };
       byDomain[d].total += 1;
@@ -315,7 +318,8 @@ function ActiveExam({ set, questions, onFinish, onAbort }) {
         </div>
 
         <div className="flex flex-col gap-2">
-          {current.opts.map((opt, i) => {
+          {orders[current.id].map((i, pos) => {
+            const opt = current.opts[i];
             const isSelected = answers[current.id] === i;
             return (
               <button
@@ -343,7 +347,7 @@ function ActiveExam({ set, questions, onFinish, onAbort }) {
                   color: isSelected ? T.primary : T.textDim,
                   fontWeight: 600, marginTop: 2, minWidth: 16,
                 }}>
-                  {String.fromCharCode(65 + i)}
+                  {String.fromCharCode(65 + pos)}
                 </span>
                 <span style={{ flex: 1 }}>{opt}</span>
               </button>
@@ -476,6 +480,9 @@ function ActiveExam({ set, questions, onFinish, onAbort }) {
 function ResultsView({ run, questions, onRetake, onBackToPicker, flags, onFlag, onUnflag }) {
   const [review, setReview] = useState(false);
   const [reviewIdx, setReviewIdx] = useState(0);
+  const reviewId = review ? questions[reviewIdx]?.id : undefined;
+  const ko = useKo('questions', reviewId);
+  const koToggle = useKoToggle(reviewId, { enabled: !!ko, shortcut: true });
 
   const pct = Math.round((run.score / run.total) * 100);
   const passed = pct >= PASS_MARK;
@@ -485,6 +492,8 @@ function ResultsView({ run, questions, onRetake, onBackToPicker, flags, onFlag, 
     const q = questions[reviewIdx];
     const ans = run.answers[q.id];
     const dom = DOMAINS[q.d];
+    // Same option order as during the exam; runs saved before shuffling have none.
+    const order = ans.order?.length === q.opts.length ? ans.order : q.opts.map((_, i) => i);
     return (
       <div>
         <div className="flex items-center justify-between mb-4 flex-wrap gap-2">
@@ -517,15 +526,22 @@ function ResultsView({ run, questions, onRetake, onBackToPicker, flags, onFlag, 
         </div>
 
         <Card style={{ padding: 28 }}>
+          {ko && (
+            <div className="flex justify-end mb-3">
+              <KoButton show={koToggle.show} onToggle={koToggle.toggle} shortcut />
+            </div>
+          )}
           <div style={{
             fontFamily: fontHead, fontSize: 21, fontWeight: 500, lineHeight: 1.4,
             marginBottom: 24, letterSpacing: '-0.005em',
           }}>
             {q.q}
+            <Ko show={koToggle.show} size={15}>{ko?.q}</Ko>
           </div>
 
           <div className="flex flex-col gap-2">
-            {q.opts.map((opt, i) => {
+            {order.map((i, pos) => {
+              const opt = q.opts[i];
               const isRight = i === q.correct;
               const isPick = i === ans.picked;
               let bg = T.bgRaised;
@@ -542,9 +558,9 @@ function ResultsView({ run, questions, onRetake, onBackToPicker, flags, onFlag, 
                     color: isRight ? T.correct : isPick ? T.wrong : T.textDim,
                     fontWeight: 600, marginTop: 2, minWidth: 16,
                   }}>
-                    {String.fromCharCode(65 + i)}
+                    {String.fromCharCode(65 + pos)}
                   </span>
-                  <span style={{ flex: 1, color: T.text, fontSize: 14, lineHeight: 1.5 }}>{opt}</span>
+                  <span style={{ flex: 1, color: T.text, fontSize: 14, lineHeight: 1.5 }}>{opt}<Ko show={koToggle.show}>{ko?.opts[i]}</Ko></span>
                   {isRight && <Check size={16} style={{ color: T.correct, marginTop: 2 }} />}
                   {isPick && !isRight && <X size={16} style={{ color: T.wrong, marginTop: 2 }} />}
                 </div>
@@ -566,6 +582,7 @@ function ResultsView({ run, questions, onRetake, onBackToPicker, flags, onFlag, 
             </div>
             <div style={{ fontSize: 14, lineHeight: 1.6, color: T.text }}>
               {q.expl}
+              <Ko show={koToggle.show}>{ko?.expl}</Ko>
             </div>
             <FlagButton
               flag={flags?.[q.id]}

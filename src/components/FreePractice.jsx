@@ -1,25 +1,33 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { Check, X, ChevronRight, Shuffle } from 'lucide-react';
 import Card from './Card';
 import Filters from './Filters';
 import RelatedConcepts from './RelatedConcepts';
 import FlagButton from './FlagButton';
 import { T, fontBody, fontHead, fontMono } from '../utils/theme';
-import { shuffleArray } from '../utils/helpers';
+import { shuffleArray, optionOrder } from '../utils/helpers';
+import { useKo, useKoToggle, KoButton, Ko } from '../utils/ko';
 import config from '../data/config.json';
 import QUESTIONS from '../data/questions.json';
 
 const DOMAINS = config.domains;
+
+// Right answer, but only after opening the Korean text.
+const solvedWithKo = (status) => !!status?.correct && !!status.ko;
 
 export default function FreePractice({ progress, updateQuestion, flagQuestion, unflagQuestion }) {
   const [domainFilter, setDomainFilter] = useState('all');
   const [sourceFilter, setSourceFilter] = useState('all');
   const [onlyUnanswered, setOnlyUnanswered] = useState(false);
   const [onlyWrong, setOnlyWrong] = useState(false);
+  const [onlyKo, setOnlyKo] = useState(false);
   const [deck, setDeck] = useState([]);
   const [idx, setIdx] = useState(0);
   const [selected, setSelected] = useState(null);
   const [submitted, setSubmitted] = useState(false);
+  // Bumped every time a question is put on screen: reshuffles its options and
+  // puts it back to English only.
+  const [round, setRound] = useState(0);
 
   useEffect(() => {
     let filtered = QUESTIONS;
@@ -27,13 +35,19 @@ export default function FreePractice({ progress, updateQuestion, flagQuestion, u
     if (sourceFilter !== 'all') filtered = filtered.filter(q => q.src === sourceFilter);
     if (onlyUnanswered) filtered = filtered.filter(q => !progress.q[q.id]);
     if (onlyWrong) filtered = filtered.filter(q => progress.q[q.id] && !progress.q[q.id].correct);
+    if (onlyKo) filtered = filtered.filter(q => solvedWithKo(progress.q[q.id]));
     setDeck(filtered);
     setIdx(0);
     setSelected(null);
     setSubmitted(false);
-  }, [domainFilter, sourceFilter, onlyUnanswered, onlyWrong]);
+    setRound(r => r + 1);
+  }, [domainFilter, sourceFilter, onlyUnanswered, onlyWrong, onlyKo]);
 
   const current = deck[idx];
+  const order = useMemo(() => (current ? optionOrder(current) : []), [current, round]);
+  const ko = useKo('questions', current?.id);
+  const koToggle = useKoToggle(round, { enabled: !!ko, shortcut: true });
+  const koCount = Object.values(progress.q).filter(solvedWithKo).length;
 
   const submit = () => {
     if (selected === null || !current) return;
@@ -42,6 +56,7 @@ export default function FreePractice({ progress, updateQuestion, flagQuestion, u
       correct: isCorrect,
       attempts: (progress.q[current.id]?.attempts || 0) + 1,
       last: Date.now(),
+      ...(koToggle.used ? { ko: true } : {}), // opened Korean before answering
     });
     setSubmitted(true);
   };
@@ -54,6 +69,7 @@ export default function FreePractice({ progress, updateQuestion, flagQuestion, u
     }
     setSelected(null);
     setSubmitted(false);
+    setRound(r => r + 1);
   };
 
   const shuffle = () => {
@@ -61,6 +77,7 @@ export default function FreePractice({ progress, updateQuestion, flagQuestion, u
     setIdx(0);
     setSelected(null);
     setSubmitted(false);
+    setRound(r => r + 1);
   };
 
   if (deck.length === 0) {
@@ -71,6 +88,7 @@ export default function FreePractice({ progress, updateQuestion, flagQuestion, u
           sourceFilter={sourceFilter} setSourceFilter={setSourceFilter}
           onlyUnanswered={onlyUnanswered} setOnlyUnanswered={setOnlyUnanswered}
           onlyWrong={onlyWrong} setOnlyWrong={setOnlyWrong}
+          onlyKo={onlyKo} setOnlyKo={setOnlyKo} koCount={koCount}
         />
         <Card style={{ textAlign: 'center', padding: 48 }}>
           <div style={{ fontFamily: fontHead, fontSize: 22, fontWeight: 500, color: T.textMuted }}>
@@ -94,6 +112,7 @@ export default function FreePractice({ progress, updateQuestion, flagQuestion, u
         sourceFilter={sourceFilter} setSourceFilter={setSourceFilter}
         onlyUnanswered={onlyUnanswered} setOnlyUnanswered={setOnlyUnanswered}
         onlyWrong={onlyWrong} setOnlyWrong={setOnlyWrong}
+        onlyKo={onlyKo} setOnlyKo={setOnlyKo} koCount={koCount}
       />
 
       <div className="flex items-center justify-between mb-4 flex-wrap gap-2">
@@ -103,7 +122,7 @@ export default function FreePractice({ progress, updateQuestion, flagQuestion, u
           <span style={{ color: T.textDim, marginLeft: 8 }}>· {current.src}</span>
           {priorStatus && (
             <span style={{ color: priorStatus.correct ? T.correct : T.wrong, marginLeft: 10 }}>
-              · previously {priorStatus.correct ? 'correct' : 'wrong'}
+              · previously {priorStatus.correct ? 'correct' : 'wrong'}{priorStatus.ko ? ' (한글)' : ''}
             </span>
           )}
         </div>
@@ -130,15 +149,22 @@ export default function FreePractice({ progress, updateQuestion, flagQuestion, u
       </div>
 
       <Card style={{ padding: 28 }}>
+        {ko && (
+          <div className="flex justify-end mb-3">
+            <KoButton show={koToggle.show} onToggle={koToggle.toggle} shortcut />
+          </div>
+        )}
         <div style={{
           fontFamily: fontHead, fontSize: 21, fontWeight: 500, lineHeight: 1.4,
           marginBottom: 24, letterSpacing: '-0.005em',
         }}>
           {current.q}
+          <Ko show={koToggle.show} size={15}>{ko?.q}</Ko>
         </div>
 
         <div className="flex flex-col gap-2">
-          {current.opts.map((opt, i) => {
+          {order.map((i, pos) => {
+            const opt = current.opts[i];
             const isSelected = selected === i;
             const isCorrect = submitted && i === current.correct;
             const isWrong = submitted && isSelected && i !== current.correct;
@@ -182,9 +208,9 @@ export default function FreePractice({ progress, updateQuestion, flagQuestion, u
                   marginTop: 2,
                   minWidth: 16,
                 }}>
-                  {String.fromCharCode(65 + i)}
+                  {String.fromCharCode(65 + pos)}
                 </span>
-                <span style={{ flex: 1 }}>{opt}</span>
+                <span style={{ flex: 1 }}>{opt}<Ko show={koToggle.show}>{ko?.opts[i]}</Ko></span>
                 {isCorrect && <Check size={16} style={{ color: T.correct, marginTop: 2 }} />}
                 {isWrong && <X size={16} style={{ color: T.wrong, marginTop: 2 }} />}
               </button>
@@ -212,6 +238,7 @@ export default function FreePractice({ progress, updateQuestion, flagQuestion, u
             </div>
             <div style={{ fontSize: 14, lineHeight: 1.6, color: T.text }}>
               {current.expl}
+              <Ko show={koToggle.show}>{ko?.expl}</Ko>
             </div>
             <FlagButton
               flag={progress.flags?.[current.id]}

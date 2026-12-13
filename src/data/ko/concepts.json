@@ -1,0 +1,55 @@
+{
+  "c001": {
+    "h": "04d1f5b0",
+    "summary": "클러스터를 움직이는 핵심 컴포넌트는 다섯 가지다. kube-apiserver, etcd, kube-scheduler, kube-controller-manager, 그리고 클라우드 클러스터에 있는 cloud-controller-manager다. 각각이 무슨 일을 하는지 정확히 알아 두자.",
+    "points": [
+      "**`kube-apiserver`** — `etcd`와 직접 통신하는 유일한 컴포넌트다. 모든 `kubectl` 호출과 컨트롤러, `kubelet`의 감시(watch)가 이곳을 거친다. 클러스터의 중심(hub)이며, 쉽게 수평 확장할 수 있는 유일한 부분이다.",
+      "**`etcd`** — Raft 합의 알고리즘을 쓰는, 강한 일관성을 가진 분산 키-값 저장소다. 클러스터의 모든 상태를 담는다. 운영 클러스터는 장애를 견디기 위해 멤버를 홀수(보통 3개나 5개)로 둔다. 정족수(quorum)를 잃으면 클러스터는 더 이상 변경을 받아들이지 못한다.",
+      "**`kube-scheduler`** — `spec.nodeName`이 비어 있는 Pod를 감시하다가 리소스 요청량, taint/toleration, affinity, topology spread, Pod 우선순위를 보고 노드를 고른다. 어느 노드인지(binding)만 기록하고, 컨테이너를 시작하지는 않는다.",
+      "**`kube-controller-manager`** — 여러 컨트롤러(Deployment, ReplicaSet, Node, Job, EndpointSlice, ServiceAccount 등)를 실행하는 단일 바이너리다. 각 컨트롤러는 실제 상태(actual state)를 원하는 상태(desired state)에 맞춰 가는 조정 루프(reconcile loop)를 돈다.",
+      "**`cloud-controller-manager`** — 클라우드마다 다른 로직을 코어에서 떼어낸 것이다. `LoadBalancer` 서비스를 프로비저닝하고, 클라우드 라우트를 설정하고, 실제 VM이 사라지면 Node 객체를 갱신한다.",
+      "**컨트롤 플레인과 노드** — `kubelet`과 `kube-proxy`는 노드 컴포넌트(node components)다. Pod를 실행하는 모든 노드에서 돈다. `kubeadm` 클러스터에서는 컨트롤 플레인 노드도 여기에 들어가며, 그 노드의 `kubelet`이 컨트롤 플레인 자체를 static Pod로 띄운다. EKS/GKE/AKS 같은 관리형 서비스에서는 컨트롤 플레인이 사용자에게 아예 보이지 않는다.",
+      "요즘 Kubernetes는 'master'가 아니라 **컨트롤 플레인(control plane)**이라는 용어를 쓴다. 'master'라는 이름은 1.20에서 deprecated되었고 기본값에서도 제거되었다."
+    ],
+    "traps": [
+      "`etcd`는 캐시가 아니라 기준이 되는 원본 데이터(source of truth)다. `etcd` 스냅샷을 복원하면 클러스터가 복원된다.",
+      "`etcd`를 읽고 쓰는 것은 `kube-apiserver`뿐이다. 컨트롤러와 스케줄러는 `etcd`를 직접 건드리지 않는다.",
+      "스케줄러는 Pod를 실행하지 않고 노드에 배정만 한다. 실제로 컨테이너를 시작하는 것은 그 노드의 `kubelet`이다."
+    ]
+  },
+  "c002": {
+    "h": "01c79803",
+    "summary": "`Deployment`, `StatefulSet`, `DaemonSet`, `Job`, `CronJob`은 각각 다른 형태의 워크로드를 위한 것이다. 시험은 설명을 보고 알맞은 것을 고르는 문제를 즐겨 낸다.",
+    "points": [
+      "**`Deployment`** — 서로 바꿔 써도 되는 stateless 레플리카를 `ReplicaSet`을 통해 관리한다. `RollingUpdate`(기본값)와 `Recreate` 전략을 지원한다. 웹 앱, API, stateless 워커에 쓴다.",
+      "**`StatefulSet`** — 안정적인 네트워크 식별자(`app-0`, `app-1`), 순서를 지키는 시작과 종료, `volumeClaimTemplates`로 만드는 Pod별 `PersistentVolumeClaim`을 제공한다. 데이터베이스, Kafka, Zookeeper처럼 Pod 하나하나를 구별해야 하는 곳에 쓴다.",
+      "**`DaemonSet`** — 조건에 맞는 노드마다 정확히 하나의 Pod를 둔다. 스케줄러가 보통 건너뛰는 노드에도 배치된다. 로그 수집기(Fluent Bit), CNI 에이전트, `node-exporter`, 그리고 kube-proxy 자체에 쓴다.",
+      "**`Job`** — Pod를 성공적으로 완료될 때까지 실행하며, `completions`와 `parallelism`으로 조절한다. 성공한 Pod는 다시 시작하지 않고, 실패한 Pod는 `backoffLimit`까지 재시도한다.",
+      "**`CronJob`** — cron 일정에 따라 `Job` 객체를 만든다. 일정은 기본적으로 `kube-controller-manager`의 로컬 시간대를 따른다. 시간대를 직접 정하려면 `spec.timeZone`(1.27부터 stable)을 쓴다.",
+      "**`ReplicaSet`** — 레플리카 수를 유지하는 저수준 컨트롤러다. 직접 만들 일은 거의 없다. `Deployment`가 알아서 만들고 관리한다."
+    ],
+    "traps": [
+      "'모든 노드에서 실행된다(runs on every node)'는 항상 `DaemonSet`을 가리키는 힌트다. `replicas: <node count>`로 설정한 `Deployment`가 아니다.",
+      "`StatefulSet`의 Pod는 순번이 붙은 예측 가능한 이름을 받고, `Deployment`의 Pod는 해시와 무작위 접미사가 붙은 이름을 받는다. 문제에 `app-0`/`app-1`이 보이면 `StatefulSet`이다.",
+      "`Job`은 한 번 실행되어 완료되면 끝난다. 한 번만 실행되는 `CronJob`과 같은 것이 아니다. `CronJob`은 일정에 따라 `Job`을 반복해서 만든다.",
+      "`StatefulSet`을 삭제해도 기본적으로 PVC는 삭제되지 않는다. 데이터를 보호하려고 일부러 그렇게 만든 것이다."
+    ]
+  },
+  "c003": {
+    "h": "f445460b",
+    "summary": "`Service` 타입은 네 가지이고, 어디까지 노출하는지가 서로 다르다. 시험은 'X에는 어떤 타입을 쓰겠는가?' 같은 문제를 아주 좋아한다.",
+    "points": [
+      "**`ClusterIP`**(기본값) — 클러스터 안에서만 접근할 수 있는 고정 가상 IP다. `kube-proxy` 규칙(iptables, IPVS, nftables)으로 구현된다. Pod끼리, 또는 Pod와 Service 사이의 통신에 쓴다.",
+      "**`NodePort`** — 모든 노드에서 `30000–32767` 범위의 포트 하나를 할당하고, 그 포트로 온 트래픽을 Service의 `ClusterIP`로 전달한다. 외부 클라이언트는 `<any-node-IP>:<nodePort>`로 접속한다.",
+      "**`LoadBalancer`** — `NodePort`에 기능을 더한 타입이다. cloud-controller-manager(베어메탈에서는 MetalLB)가 외부 L4 로드 밸런서를 프로비저닝하고, 이 로드 밸런서가 각 노드의 NodePort로 트래픽을 보낸다.",
+      "**`ExternalName`** — 외부 호스트 이름을 가리키는 DNS `CNAME`일 뿐이다. 프록시도 `ClusterIP`도 셀렉터도 엔드포인트도 없다. CoreDNS가 별칭만 돌려준다.",
+      "**Headless Service** — `clusterIP: None`으로 설정한다. DNS가 가상 IP 대신 Pod IP를 직접 돌려준다. `StatefulSet`에서 Pod별 DNS(`app-0.<service>.<namespace>.svc.cluster.local`)를 쓰려면 꼭 필요하다."
+    ],
+    "traps": [
+      "`NodePort`는 '노드 단위로 동작한다'는 뜻이 아니다. 모든 노드에 포트를 열고, 셀렉터가 고른 Pod로 트래픽을 전달할 뿐이다.",
+      "`LoadBalancer`에는 클라우드 연동이 필요하다. 베어메탈에서는 MetalLB나 kube-vip 같은 것을 설치하지 않으면 계속 `<pending>` 상태로 남는다.",
+      "`ExternalName`에는 `ClusterIP`도 엔드포인트도 셀렉터도 없다. 순전히 DNS로만 동작한다.",
+      "`Service`는 L4(TCP/UDP/SCTP)에서 동작한다. HTTP 호스트/경로 라우팅이 필요하면 그 위에 `Ingress`나 Gateway API를 써야 한다."
+    ]
+  }
+}

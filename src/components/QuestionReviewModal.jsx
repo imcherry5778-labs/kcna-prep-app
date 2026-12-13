@@ -3,6 +3,7 @@ import Card from './Card';
 import Modal from './Modal';
 import RelatedConcepts from './RelatedConcepts';
 import { T, fontBody, fontHead, fontMono } from '../utils/theme';
+import { useKo, useKoToggle, KoButton, Ko } from '../utils/ko';
 import config from '../data/config.json';
 
 const DOMAINS = config.domains;
@@ -18,6 +19,8 @@ export default function QuestionReviewModal({ question, status, onClose }) {
   // so the review highlights only the correct option and notes whether the user
   // got it right last time.
   const lastWasCorrect = status?.correct;
+  const ko = useKo('questions', question?.id);
+  const koToggle = useKoToggle(question?.id, { enabled: !!ko, shortcut: true });
 
   return (
     <Modal open={!!question} onClose={onClose}>
@@ -57,15 +60,18 @@ export default function QuestionReviewModal({ question, status, onClose }) {
                 </span>
               )}
             </div>
-            <button
-              onClick={onClose}
-              style={{
-                background: 'transparent', border: 'none', color: T.textMuted,
-                cursor: 'pointer', padding: 4,
-              }}
-            >
-              <XIcon size={18} />
-            </button>
+            <div className="flex items-center gap-2">
+              {ko && <KoButton show={koToggle.show} onToggle={koToggle.toggle} shortcut />}
+              <button
+                onClick={onClose}
+                style={{
+                  background: 'transparent', border: 'none', color: T.textMuted,
+                  cursor: 'pointer', padding: 4,
+                }}
+              >
+                <XIcon size={18} />
+              </button>
+            </div>
           </div>
 
           <div style={{
@@ -73,6 +79,7 @@ export default function QuestionReviewModal({ question, status, onClose }) {
             marginBottom: 22, letterSpacing: '-0.005em',
           }}>
             {question.q}
+            <Ko show={koToggle.show} size={15}>{ko?.q}</Ko>
           </div>
 
           <div className="flex flex-col gap-2">
@@ -96,7 +103,7 @@ export default function QuestionReviewModal({ question, status, onClose }) {
                   }}>
                     {String.fromCharCode(65 + i)}
                   </span>
-                  <span style={{ flex: 1, color: T.text, fontSize: 14, lineHeight: 1.5 }}>{opt}</span>
+                  <span style={{ flex: 1, color: T.text, fontSize: 14, lineHeight: 1.5 }}>{opt}<Ko show={koToggle.show}>{ko?.opts[i]}</Ko></span>
                   {isCorrect && <Check size={16} style={{ color: T.correct, marginTop: 2 }} />}
                 </div>
               );
@@ -121,6 +128,7 @@ export default function QuestionReviewModal({ question, status, onClose }) {
             </div>
             <div style={{ fontSize: 14, lineHeight: 1.6, color: T.text }}>
               {question.expl}
+              <Ko show={koToggle.show}>{ko?.expl}</Ko>
             </div>
           </div>
 

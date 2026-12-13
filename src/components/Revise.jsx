@@ -5,6 +5,7 @@ import {
 import Card from './Card';
 import { T, fontBody, fontHead, fontMono } from '../utils/theme';
 import { renderInline, renderBody } from '../utils/conceptRender';
+import { useKo, useKoToggle, KoButton, Ko } from '../utils/ko';
 import { chipStyle, toggleStyle } from './Filters';
 import config from '../data/config.json';
 import CONCEPTS from '../data/concepts.json';
@@ -103,6 +104,8 @@ function NoteEditor({ initial, onSave, onCancel }) {
 
 function ConceptCard({ concept, isOwn, reviewed, expanded, onToggle, onToggleReviewed, onEdit, onDelete }) {
   const dom = DOMAINS[concept.d];
+  const ko = useKo('concepts', concept.id);
+  const koToggle = useKoToggle(concept.id, { enabled: !!ko });
 
   return (
     <Card
@@ -164,7 +167,7 @@ function ConceptCard({ concept, isOwn, reviewed, expanded, onToggle, onToggleRev
             </div>
             {!expanded && concept.summary && (
               <div style={{ fontSize: 13, color: T.textMuted, marginTop: 4, lineHeight: 1.5 }}>
-                {concept.summary}
+                {renderInline(concept.summary)}
               </div>
             )}
           </div>
@@ -180,12 +183,18 @@ function ConceptCard({ concept, isOwn, reviewed, expanded, onToggle, onToggleRev
             background: T.bgRaised,
           }}
         >
+          {ko && (
+            <div style={{ marginTop: 14 }}>
+              <KoButton show={koToggle.show} onToggle={koToggle.toggle} />
+            </div>
+          )}
           {concept.summary && (
             <div style={{
               fontSize: 14, color: T.textMuted, lineHeight: 1.6,
               marginTop: 14, marginBottom: 14, fontStyle: 'italic',
             }}>
               {renderInline(concept.summary)}
+              <Ko show={koToggle.show}>{renderInline(ko?.summary)}</Ko>
             </div>
           )}
 
@@ -208,7 +217,7 @@ function ConceptCard({ concept, isOwn, reviewed, expanded, onToggle, onToggleRev
                     color: T.text, fontSize: 14, lineHeight: 1.7,
                   }}>
                     {concept.points.map((p, i) => (
-                      <li key={i} style={{ marginBottom: 4 }}>{renderInline(p)}</li>
+                      <li key={i} style={{ marginBottom: 4 }}>{renderInline(p)}<Ko show={koToggle.show}>{renderInline(ko?.points[i])}</Ko></li>
                     ))}
                   </ul>
                 </>
@@ -230,7 +239,7 @@ function ConceptCard({ concept, isOwn, reviewed, expanded, onToggle, onToggleRev
                   </div>
                   <ul style={{ margin: 0, paddingLeft: 18, color: T.text, fontSize: 13, lineHeight: 1.65 }}>
                     {concept.traps.map((t, i) => (
-                      <li key={i} style={{ marginBottom: 4 }}>{renderInline(t)}</li>
+                      <li key={i} style={{ marginBottom: 4 }}>{renderInline(t)}<Ko show={koToggle.show} size={13}>{renderInline(ko?.traps[i])}</Ko></li>
                     ))}
                   </ul>
                 </div>

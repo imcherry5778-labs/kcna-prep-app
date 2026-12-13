@@ -5,31 +5,31 @@
   "domains": {
     "k8s": {
       "name": "Kubernetes Fundamentals",
-      "weight": 46,
+      "share": "44%",
       "short": "Fundamentals",
       "tone": "#7AB8B2"
     },
     "orch": {
       "name": "Container Orchestration",
-      "weight": 22,
+      "share": "28%",
       "short": "Orchestration",
       "tone": "#E8A87C"
     },
     "arch": {
       "name": "Cloud Native Architecture",
-      "weight": 16,
+      "share": "12% (with Observability)",
       "short": "Architecture",
       "tone": "#C4A77D"
     },
     "obs": {
       "name": "Cloud Native Observability",
-      "weight": 8,
+      "share": "12% (with Architecture)",
       "short": "Observability",
       "tone": "#9CAF88"
     },
     "del": {
       "name": "Cloud Native App Delivery",
-      "weight": 8,
+      "share": "16%",
       "short": "Delivery",
       "tone": "#B4846C"
     }

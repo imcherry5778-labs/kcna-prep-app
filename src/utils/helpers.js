@@ -32,3 +32,11 @@ export function shuffleArray(arr) {
   }
   return a;
 }
+
+// Order in which to display a question's options, as indexes into `opts`.
+// Answers are always stored as the original index, never the on-screen position.
+// Two-option questions (True / False) keep their order.
+export function optionOrder(question) {
+  const order = question.opts.map((_, i) => i);
+  return order.length > 2 ? shuffleArray(order) : order;
+}

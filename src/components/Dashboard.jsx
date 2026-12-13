@@ -185,7 +185,7 @@ export default function Dashboard({ progress, days, onReset, user, onReviewRun }
                     <div>
                       <div style={{ fontFamily: fontHead, fontSize: 17, fontWeight: 500 }}>{dom.name}</div>
                       <div style={{ fontFamily: fontMono, fontSize: 11, color: T.textDim, letterSpacing: '0.1em' }}>
-                        {dom.weight}% OF EXAM · {s.total} QUESTIONS · {s.flashTotal} CARDS
+                        {dom.share} OF EXAM · {s.total} QUESTIONS · {s.flashTotal} CARDS
                       </div>
                     </div>
                   </div>
@@ -279,7 +279,7 @@ export default function Dashboard({ progress, days, onReset, user, onReviewRun }
                           fontFamily: fontMono, fontSize: 10, color: dom.tone,
                           letterSpacing: '0.15em', textTransform: 'uppercase', fontWeight: 600, marginBottom: 4,
                         }}>
-                          {dom.short} · {dom.weight}% of exam
+                          {dom.short} · {dom.share} of exam
                         </div>
                         <div style={{ fontFamily: fontHead, fontSize: 16, fontWeight: 600, color: T.text, marginBottom: 6 }}>
                           {dom.name}
