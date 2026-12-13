@@ -139,7 +139,7 @@
       "The **pause container** (a tiny process that just sleeps) holds the network namespace so app containers can crash and restart without losing the IP.",
       "**CNI plugins** implement the actual networking. The container runtime calls the configured CNI plugin when a pod is created or deleted (since 1.24 the `kubelet` no longer manages CNI itself). Common plugins: Calico, Cilium, Flannel, Weave, AWS VPC CNI.",
       "**Service IPs** are virtual — they live in `kube-proxy` rules (iptables/IPVS/nftables), not on a real network interface. That's why you usually can't ping a `ClusterIP`.",
-      "**DNS** is provided by `CoreDNS` running as a `Deployment` in `kube-system`. Pods resolve `svc.namespace.svc.cluster.local`."
+      "**DNS** is provided by `CoreDNS` running as a `Deployment` in `kube-system`. Pods resolve `<service>.<namespace>.svc.cluster.local`."
     ],
     "traps": [
       "Two containers in one pod cannot listen on the same port — they share a single network namespace.",
@@ -756,7 +756,7 @@
     "id": "c029",
     "title": "SLI, SLO, SLA, and the error budget",
     "d": "obs",
-    "summary": "Reliability engineering's three R-words, side by side. Confusing them in a meeting is the fast track to the wrong conversation.",
+    "summary": "Reliability engineering's three key terms, side by side. Confusing them in a meeting is the fast track to the wrong conversation.",
     "points": [
       "**SLI (Service Level Indicator)** — an *actual measurement* of some attribute. Example: 'fraction of requests faster than 200ms over the last hour' or 'fraction of requests with HTTP 2xx/3xx'.",
       "**SLO (Service Level Objective)** — an internal *target* for an SLI. Example: '99.9% of requests under 200ms over a rolling 30 days.' Drives engineering priorities.",

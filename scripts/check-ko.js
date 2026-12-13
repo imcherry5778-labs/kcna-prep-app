@@ -16,6 +16,7 @@ const stamp = process.argv.includes('--stamp');
 const KINDS = {
   questions: { text: ['q', 'expl'], lists: ['opts'] },
   concepts: { text: ['summary'], lists: ['points', 'traps'] },
+  flashcards: { text: ['def'], lists: [] },
 };
 
 // Names a candidate must recognise in the English exam, so they stay in English.
@@ -31,6 +32,14 @@ const KEEP = [
 const NEGATIONS = ['NOT', 'LEAST', 'EXCEPT', 'FALSE', 'INCORRECT'];
 const COMMAND = /^(kubectl|helm|docker|git|argocd|flux|kustomize)\b/;
 
+// Korean writes many small numbers and all months as digits ("October" -> "10월").
+const WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
+const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+const spelledOut = (s) => new Set([
+  ...WORDS.flatMap((w, i) => (new RegExp(`\\b${w}\\b`, 'i').test(s) ? [String(i)] : [])),
+  ...MONTHS.flatMap((m, i) => (new RegExp(`\\b${m}[a-z]*\\.? \\d`, 'i').test(s) ? [String(i + 1)] : [])),
+]);
+
 const numbers = (s) => new Set(s.match(/\d+(?:\.\d+)*/g) || []);
 const literals = (s) => new Set((s.match(/`[^`]+`/g) || []).map((x) => x.replace(/^`([A-Z]\w+)s`$/, '`$1`')));
 const missing = (a, b) => [...a].filter((x) => !b.has(x));
@@ -41,13 +50,13 @@ function compare(en, ko) {
   if (!/[가-힣]/.test(ko)) out.push('no Korean text');
   for (const [name, fn] of [['number', numbers], ['code', literals]]) {
     const lost = missing(fn(en), fn(ko));
-    const added = missing(fn(ko), fn(en));
+    const added = missing(fn(ko), fn(en)).filter((x) => !spelledOut(en).has(x));
     if (lost.length) out.push(`${name} missing in Korean: ${lost.join(' ')}`);
     if (added.length) out.push(`${name} not in English: ${added.join(' ')}`);
   }
   for (const name of KEEP) {
     const plural = name.endsWith('y') ? `(?:${escapeRe(name)}|${escapeRe(name.slice(0, -1))}ies)` : `${escapeRe(name)}(?:e?s)?`;
-    if (new RegExp(`(?<![\\w-])${plural}(?![\\w-])`).test(en) && !ko.includes(name)) out.push(`name missing in Korean: ${name}`);
+    if (new RegExp(`(?<![\\w-])${plural}(?![\\w-]| [Mm]esh| [Pp]roxy| [Dd]iscovery| [Ll]evel| [Cc]atalog)`).test(en) && !ko.includes(name)) out.push(`name missing in Korean: ${name}`);
   }
   if ((en.match(/\*\*/g) || []).length !== (ko.match(/\*\*/g) || []).length) out.push('bold markers differ');
   return out;
@@ -81,7 +90,7 @@ for (const [kind, { text, lists }] of Object.entries(KINDS)) {
       en[f].forEach((s, i) => {
         if (ko[f][i] !== null) compare(s, ko[f][i]).forEach((m) => report(id, `${f}[${i}]`, m));
         // null means "reads the same in English", which only fits names and commands.
-        else if (s.split(/\s+/).length > 3 && !COMMAND.test(s)) report(id, `${f}[${i}]`, `untranslated: ${s}`);
+        else if (s.replace(/\s*\([^)]*\)/g, '').split(' / ').some((part) => part.split(/\s+/).length > 3) && !COMMAND.test(s)) report(id, `${f}[${i}]`, `untranslated: ${s}`);
       });
     }
     if (kind === 'questions') {

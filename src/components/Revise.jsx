@@ -217,7 +217,7 @@ function ConceptCard({ concept, isOwn, reviewed, expanded, onToggle, onToggleRev
                     color: T.text, fontSize: 14, lineHeight: 1.7,
                   }}>
                     {concept.points.map((p, i) => (
-                      <li key={i} style={{ marginBottom: 4 }}>{renderInline(p)}<Ko show={koToggle.show}>{renderInline(ko?.points[i])}</Ko></li>
+                      <li key={i} style={{ marginBottom: 4, whiteSpace: 'pre-line' }}>{renderInline(p)}<Ko show={koToggle.show}>{renderInline(ko?.points[i])}</Ko></li>
                     ))}
                   </ul>
                 </>

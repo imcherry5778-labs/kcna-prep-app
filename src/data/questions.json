@@ -330,7 +330,7 @@
       "Image size"
     ],
     "correct": 1,
-    "expl": "HPA adjusts replica count based on observed pod metrics. CPU and memory are built-in; custom metrics come via adapters (metrics-server, Prometheus Adapter, KEDA for event-driven).",
+    "expl": "HPA adjusts replica count based on observed pod metrics. CPU and memory come from metrics-server; custom and external metrics come via adapters (Prometheus Adapter, KEDA for event-driven).",
     "d": "k8s",
     "src": "curated",
     "id": "q0024"
@@ -568,7 +568,7 @@
       "Storing session state in process memory for low-latency access"
     ],
     "correct": 1,
-    "expl": "Twelve-Factor is a SaaS methodology. Key factors: III. Config in env, IV. Backing services as attached resources, VI. Stateless processes, V. Strict separation of build/release/run, XI. Logs as event streams. A violates IV (services should be swappable resources, not a shared substrate). C inverts factor V — build and run must be cleanly separated. D violates VI — processes must be stateless so any instance can serve any request.",
+    "expl": "Twelve-Factor is a SaaS methodology. Key factors: III. Config in env, IV. Backing services as attached resources, VI. Stateless processes, V. Strict separation of build/release/run, XI. Logs as event streams. Sharing one database violates IV (services should be swappable resources, not a shared substrate). Coupling build and run inverts factor V — they must be cleanly separated. Session state in process memory violates VI — processes must be stateless so any instance can serve any request.",
     "d": "arch",
     "src": "curated",
     "id": "q0041"
@@ -680,7 +680,7 @@
       "Global locks on shared state to serialize all requests"
     ],
     "correct": 1,
-    "expl": "Circuit breakers stop hammering a failing dependency, exponential backoff with jitter prevents thundering-herd retries, and graceful degradation keeps core functionality working when non-critical dependencies fail. A causes retry storms that worsen outages. C amplifies blast radius rather than containing it. D introduces a single point of contention and is an availability anti-pattern in distributed systems.",
+    "expl": "Circuit breakers stop hammering a failing dependency, exponential backoff with jitter prevents thundering-herd retries, and graceful degradation keeps core functionality working when non-critical dependencies fail. Retries with no backoff cause retry storms that worsen outages. Tight coupling amplifies blast radius rather than containing it. Global locks introduce a single point of contention and are an availability anti-pattern in distributed systems.",
     "d": "arch",
     "src": "curated",
     "id": "q0049"
@@ -1299,7 +1299,7 @@
       "Kubernetes is a component within the Docker Enterprise platform."
     ],
     "correct": 2,
-    "expl": "Kubernetes deprecated the direct Docker integration (dockershim). It now interacts with OCI-compliant runtimes like containerd (which Docker itself uses) or CRI-O via the Container Runtime Interface (CRI). While Docker might be installed, K8s doesn't use it directly in the same way.",
+    "expl": "Kubernetes removed the direct Docker integration (dockershim) in v1.24. It now interacts with OCI-compliant runtimes like containerd (which Docker itself uses) or CRI-O via the Container Runtime Interface (CRI). While Docker might be installed, K8s doesn't use it directly in the same way.",
     "d": "k8s",
     "src": "prep",
     "id": "q0092"
@@ -2064,7 +2064,7 @@
       "It standardizes the format for container log messages."
     ],
     "correct": 1,
-    "expl": "CRI provides a stable abstraction layer. This allows Kubernetes to support multiple container runtimes without having runtimespecific code in the core kubelet. As long as a runtime implements CRI, Kubernetes can use it.",
+    "expl": "CRI provides a stable abstraction layer. This allows Kubernetes to support multiple container runtimes without having runtime-specific code in the core kubelet. As long as a runtime implements CRI, Kubernetes can use it.",
     "d": "orch",
     "src": "prep",
     "id": "q0143"
@@ -3248,7 +3248,7 @@
       "To manage Prometheus configuration files."
     ],
     "correct": 2,
-    "expl": "Grafana is a popular open-source visualization platform. It excels at querying data sources like Prometheus and displaying the timeseries data in flexible, interactive dashboards with various graph types, tables, and alerts (though Alertmanager is Prometheus's native alerter).",
+    "expl": "Grafana is a popular open-source visualization platform. It excels at querying data sources like Prometheus and displaying the time series data in flexible, interactive dashboards with various graph types, tables, and alerts (though Alertmanager is Prometheus's native alerter).",
     "d": "obs",
     "src": "prep",
     "id": "q0222"
@@ -4132,7 +4132,7 @@
       "Reactive programming"
     ],
     "correct": 0,
-    "expl": "IaC involves managing and provisioning infrastructure (networks, servers, load balancers, Kubernetes clusters) through machinereadable definition files (code), rather than manual configuration. This allows infrastructure changes to be versioned, tested, and automated alongside application code delivery.",
+    "expl": "IaC involves managing and provisioning infrastructure (networks, servers, load balancers, Kubernetes clusters) through machine-readable definition files (code), rather than manual configuration. This allows infrastructure changes to be versioned, tested, and automated alongside application code delivery.",
     "d": "del",
     "src": "prep",
     "id": "q0281"
@@ -4442,7 +4442,7 @@
     "opts": [
       "Container image version",
       "restartPolicy",
-      "Resource requests and limits",
+      "Resource requests (CPU and memory)",
       "serviceAccountName",
       "labels"
     ],
@@ -4507,7 +4507,7 @@
       "It guarantees zero-downtime deployments"
     ],
     "correct": 2,
-    "expl": "Orchestrators like Kubernetes automate complex tasks like service discovery, load balancing, scaling based on demand, and selfhealing, which are crucial for managing a distributed microservices architecture.",
+    "expl": "Orchestrators like Kubernetes automate complex tasks like service discovery, load balancing, scaling based on demand, and self-healing, which are crucial for managing a distributed microservices architecture.",
     "d": "orch",
     "src": "prep",
     "id": "q0306"
@@ -4515,14 +4515,14 @@
   {
     "q": "Which part of the Container Runtime Interface (CRI) specification is containerd primarily responsible for implementing?",
     "opts": [
-      "Image distribution and storage",
-      "Low-level container execution and lifecycle management",
+      "Hosting the registry that images are pulled from",
+      "Container execution and lifecycle management",
       "Network namespace creation and IP address assignment",
       "Defining container image format standards",
       "Implementing pod-level resource sharing"
     ],
     "correct": 1,
-    "expl": "containerd is a core container runtime that manages the complete container lifecycle on a single host - image transfer, storage, container execution, supervision, and low-level lifecycle management. The kubelet talks to containerd through the CRI to start and stop containers.",
+    "expl": "containerd is a container runtime that manages the complete container lifecycle on a single host: image pull and storage, container execution, and supervision. The kubelet talks to containerd through the CRI to pull images and to start and stop containers. containerd leaves the low-level work of creating the container process to an OCI runtime such as runc.",
     "d": "orch",
     "src": "prep",
     "id": "q0307"
@@ -5796,7 +5796,7 @@
       "Scale Service endpoints"
     ],
     "correct": 1,
-    "expl": "The Cluster Autoscaler adjusts the number of Nodes in the cluster based on pending Pods that cannot be scheduled due to resource limits.",
+    "expl": "The Cluster Autoscaler adjusts the number of Nodes in the cluster based on pending Pods that cannot be scheduled because no node has enough free resources.",
     "d": "arch",
     "src": "prep",
     "id": "q0395"
@@ -5825,7 +5825,7 @@
       "To manually review code quality before merging."
     ],
     "correct": 1,
-    "expl": "CI focuses on automating the process of integrating code changes from multiple contributors into a shared repository. Each integration is verified by an automated build and test 1 sequence to detect issues early. It does not typically involve deployment to production itself (that's CD).",
+    "expl": "CI focuses on automating the process of integrating code changes from multiple contributors into a shared repository. Each integration is verified by an automated build and test sequence to detect issues early. It does not typically involve deployment to production itself (that's CD).",
     "d": "del",
     "src": "quiz",
     "id": "q0397"
@@ -6214,7 +6214,7 @@
       "Container, cluster, cloud, code"
     ],
     "correct": 2,
-    "expl": "The 4C's of Cloud Native Security, from innermost layer outward: Code → Container → Cluster → Cloud. Each layer secures the next one out; weaknesses in an inner layer can't be fully compensated by outer layers.",
+    "expl": "The 4C's of Cloud Native Security, from innermost layer outward: Code → Container → Cluster → Cloud. Each layer builds on the next outer one, so weak security in an outer layer (cloud, cluster, container) can't be made up for at the code level.",
     "d": "orch",
     "src": "form",
     "id": "q0424"
@@ -6382,7 +6382,7 @@
       "postStart lifecycle hook"
     ],
     "correct": 1,
-    "expl": "Init containers run sequentially to completion before app containers start; if any init container fails, the pod is restarted (or fails) per its restartPolicy. Sidecars run alongside the main container, ephemeral containers are injected for debugging a running pod, and postStart hooks run after a container has already started.",
+    "expl": "Init containers run sequentially to completion before app containers start; if one fails, the kubelet keeps retrying it, or marks the Pod as failed when its restartPolicy is Never. Sidecars run alongside the main container, ephemeral containers are injected for debugging a running pod, and postStart hooks run after a container has already started.",
     "d": "k8s",
     "src": "form",
     "id": "q0436"
@@ -6518,7 +6518,7 @@
       "False"
     ],
     "correct": 1,
-    "expl": "False. Flux and ArgoCD are pull-based: an agent runs inside the cluster and pulls desired state from Git, reconciling continuously. Pull is considered more secure because the cluster doesn't need inbound credentials from CI.",
+    "expl": "False. Flux and ArgoCD are pull-based: an agent runs inside the cluster and pulls desired state from Git, reconciling continuously. Pull is considered more secure because the CI system doesn't need credentials for the cluster.",
     "d": "del",
     "src": "form",
     "id": "q0447"

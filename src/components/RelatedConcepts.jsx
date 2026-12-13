@@ -91,7 +91,7 @@ function ConceptRow({ concept, expanded, onToggle }) {
                 color: T.text, fontSize: 13, lineHeight: 1.6,
               }}>
                 {concept.points.map((p, i) => (
-                  <li key={i} style={{ marginBottom: 3 }}>{renderInline(p)}<Ko show={koToggle.show} size={13}>{renderInline(ko?.points[i])}</Ko></li>
+                  <li key={i} style={{ marginBottom: 3, whiteSpace: 'pre-line' }}>{renderInline(p)}<Ko show={koToggle.show} size={13}>{renderInline(ko?.points[i])}</Ko></li>
                 ))}
               </ul>
             </>

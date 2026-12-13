@@ -1,0 +1,526 @@
+{
+  "f1": {
+    "h": "380c9832",
+    "def": "배포 가능한 가장 작은 단위. 네트워크 네임스페이스를 공유하고(같은 IP, localhost) 스토리지 볼륨도 공유할 수 있는 하나 이상의 컨테이너."
+  },
+  "f2": {
+    "h": "757d0711",
+    "def": "Pod를 실행하는 작업용 컴퓨터(물리 서버, VM, 클라우드 인스턴스). kubelet, kube-proxy, 컨테이너 런타임이 있다."
+  },
+  "f3": {
+    "h": "993ac049",
+    "def": "클러스터의 두뇌: kube-apiserver, etcd, kube-scheduler, kube-controller-manager, cloud-controller-manager."
+  },
+  "f4": {
+    "h": "3c020751",
+    "def": "컨트롤 플레인의 프런트엔드. 클라이언트, 컨트롤러, kubelet이 클러스터 상태를 다루는 모든 통신이 이곳을 지난다."
+  },
+  "f5": {
+    "h": "217209bb",
+    "def": "모든 클러스터 상태를 담는, 일관성과 고가용성을 갖춘 분산 키-값 저장소. 반드시 백업해야 하는 단 하나."
+  },
+  "f6": {
+    "h": "456af8c9",
+    "def": "리소스 request, 어피니티, 테인트/톨러레이션, 다른 제약을 바탕으로 새로 만든 Pod를 노드에 할당한다."
+  },
+  "f7": {
+    "h": "73f223fa",
+    "def": "실제 상태를 원하는 상태에 맞추는 컨트롤러 루프(노드, 레플리케이션, 엔드포인트, 서비스 어카운트 등)를 실행한다."
+  },
+  "f8": {
+    "h": "4d5f0680",
+    "def": "클라우드 제공자별 제어 로직(로드 밸런서, 노드 수명 주기, 라우트)을 담아, K8s 핵심은 특정 클라우드에 종속되지 않게 한다."
+  },
+  "f9": {
+    "h": "b6eef602",
+    "def": "모든 노드에서 실행되는 에이전트. 자기 노드에 할당된 Pod를 API 서버에서 지켜보고, 그 컨테이너가 실행되고 정상 상태를 유지하게 한다."
+  },
+  "f10": {
+    "h": "b60e8451",
+    "def": "Service 추상화를 구현하는 노드의 네트워크 규칙(iptables / IPVS / nftables)을 유지한다."
+  },
+  "f11": {
+    "h": "74a2a9cd",
+    "def": "ReplicaSet을 관리하며, stateless 애플리케이션에 롤링 업데이트와 롤백을 제공한다."
+  },
+  "f12": {
+    "h": "18f05bb1",
+    "def": "지정한 수의 똑같은 Pod 레플리카가 실행되도록 보장한다. 보통 Deployment가 관리한다."
+  },
+  "f13": {
+    "h": "1273638d",
+    "def": "안정적이고 예측할 수 있는 네트워크 신원(web-0, web-1)과 레플리카별 영구 스토리지가 필요한 Pod를 관리한다."
+  },
+  "f14": {
+    "h": "e7201a8d",
+    "def": "노드마다(또는 조건에 맞는 일부 노드마다) Pod를 하나씩 실행한다. 로그 전송기, 메트릭 exporter, CNI 플러그인 같은 노드 수준 에이전트용."
+  },
+  "f15": {
+    "h": "3363305d",
+    "def": "Pod를 완료될 때까지 실행한다. 배치 / 일회성 작업용."
+  },
+  "f16": {
+    "h": "b5f79bd2",
+    "def": "cron 형식의 일정에 따라 Job을 만든다."
+  },
+  "f17": {
+    "h": "6974c368",
+    "def": "Pod 집합에 대한 안정적인 네트워크 엔드포인트. 타입: ClusterIP, NodePort, LoadBalancer, ExternalName. (Headless는 타입이 아니라 clusterIP를 None으로 설정한 Service다.)"
+  },
+  "f18": {
+    "h": "ab5d49f7",
+    "def": "기본 Service 타입. 내부 가상 IP로 클러스터 안에서만 접근할 수 있다."
+  },
+  "f19": {
+    "h": "9847d167",
+    "def": "모든 노드 IP의 고정 포트(30000-32767)로 Service를 노출한다."
+  },
+  "f20": {
+    "h": "08996e43",
+    "def": "Service 앞에 (보통 클라우드가 제공하는) 외부 로드 밸런서를 프로비저닝한다."
+  },
+  "f21": {
+    "h": "7ae2693b",
+    "def": "클러스터 밖에서 내부 Service로 가는 HTTP/HTTPS 라우팅 규칙. 동작하려면 Ingress 컨트롤러(nginx, Traefik 등)가 필요하다."
+  },
+  "f22": {
+    "h": "83ab049b",
+    "def": "민감하지 않은 설정을 키/값 쌍으로 저장한다. 파일로 마운트하거나 환경 변수로 쓸 수 있다."
+  },
+  "f23": {
+    "h": "f7c7d2ab",
+    "def": "민감한 데이터(비밀번호, 토큰, 키)를 저장한다. 값은 base64로 인코딩될 뿐 암호화된 것이 아니다. etcd의 저장 시 암호화(encryption at rest)는 따로 켜야 한다."
+  },
+  "f24": {
+    "h": "8a24ed72",
+    "def": "스토리지 하나를 나타내는 클러스터 리소스. 정적 또는 동적으로 프로비저닝한다."
+  },
+  "f25": {
+    "h": "97fabaf3",
+    "def": "사용자의 스토리지 요청. 조건에 맞는 PV에 바인딩되어, Pod 작성자에게 스토리지 백엔드를 가려 준다."
+  },
+  "f26": {
+    "h": "8377133f",
+    "def": "스토리지의 등급을 설명하고 PV의 동적 프로비저닝을 가능하게 한다(예: aws-ebs-gp3, csi-cephfs)."
+  },
+  "f27": {
+    "h": "be9d9dd3",
+    "def": "클러스터 안의 가상 클러스터. 이름과 쿼터의 범위가 된다. 그 자체로는 보안 경계가 아니다(NOT)."
+  },
+  "f28": {
+    "h": "03dfbd5d",
+    "def": "객체에 붙이는 키/값 메타데이터. 리소스를 식별하고 그룹으로 묶는 주된 방법."
+  },
+  "f29": {
+    "h": "ea3af310",
+    "def": "레이블을 찾는 쿼리 식. Service, Deployment, NetworkPolicy 등이 쓴다."
+  },
+  "f30": {
+    "h": "a998991c",
+    "def": "식별용이 아닌 메타데이터. 도구별 정보를 담는다(예: kubectl.kubernetes.io/last-applied-configuration)."
+  },
+  "f31": {
+    "h": "05a4d800",
+    "def": "역할 기반 접근 제어(Role-Based Access Control). Role은 권한을 정의하고, Binding은 그 권한을 사용자, 그룹, ServiceAccount에 준다."
+  },
+  "f32": {
+    "h": "f0ae0bde",
+    "def": "Pod 안 프로세스의 신원. API 서버에 인증(authN)할 때 쓴다."
+  },
+  "f33": {
+    "h": "bc7aa147",
+    "def": "맞는 toleration이 없는 Pod를 밀어내는 노드 속성."
+  },
+  "f34": {
+    "h": "f8980b62",
+    "def": "테인트가 있는 노드에 스케줄링될 수 있게 하는 Pod 속성."
+  },
+  "f35": {
+    "h": "de2641a1",
+    "def": "특정 레이블이 있는 노드로 Pod를 끌어당기는 규칙(부드러운 선호 또는 엄격한 요구)."
+  },
+  "f36": {
+    "h": "f35e5319",
+    "def": "컨테이너가 아직 살아 있는지 감지한다. 실패하면 컨테이너를 다시 시작한다."
+  },
+  "f37": {
+    "h": "fbb86574",
+    "def": "컨테이너가 트래픽을 받을 준비가 되었는지 감지한다. 실패하면 Pod를 Service 엔드포인트에서 뺀다(재시작하지 않음)."
+  },
+  "f38": {
+    "h": "05a2abf8",
+    "def": "시작이 느린 앱이 초기화를 마쳤는지 감지한다. 통과할 때까지 liveness/readiness를 꺼 둔다."
+  },
+  "f39": {
+    "h": "d2301250",
+    "def": "request = 보장된 최소치이며 스케줄링에 쓰인다. limit = 강제되는 상한. limit이 없으면 사용량에 제한이 없다."
+  },
+  "f40": {
+    "h": "be14f1c2",
+    "def": "Horizontal Pod Autoscaler(수평 Pod 오토스케일러). CPU, 메모리, 커스텀/외부 메트릭에 따라 레플리카 수를 조절한다."
+  },
+  "f41": {
+    "h": "5bee6fd2",
+    "def": "컨테이너 런타임 인터페이스(Container Runtime Interface). kubelet과 컨테이너 런타임 사이의 gRPC API."
+  },
+  "f42": {
+    "h": "74a7e87e",
+    "def": "컨테이너 네트워크 인터페이스(Container Network Interface). Pod 네트워킹용 플러그인 스펙. 보통 클러스터마다 네트워크 플러그인을 하나 쓴다(Calico, Cilium, Flannel)."
+  },
+  "f43": {
+    "h": "9f81a1dc",
+    "def": "컨테이너 스토리지 인터페이스(Container Storage Interface). 스토리지 벤더가 Kubernetes 핵심을 수정하지 않고 드라이버를 제공할 수 있게 한다."
+  },
+  "f44": {
+    "h": "b2de9fc1",
+    "def": "Open Container Initiative. image-spec, runtime-spec, distribution-spec을 정의한다. 이미지를 여러 곳에서 쓸 수 있는 이유다."
+  },
+  "f45": {
+    "h": "5014ea83",
+    "def": "CNCF를 졸업한 컨테이너 런타임. 이미지 수명 주기와 실행을 관리한다. Docker가 내부에서 쓰고, K8s는 CRI를 통해 직접 쓴다."
+  },
+  "f46": {
+    "h": "c9f9a5b5",
+    "def": "Kubernetes 전용으로 만든 가벼운 CRI 호환 컨테이너 런타임."
+  },
+  "f47": {
+    "h": "e4b6d553",
+    "def": "Kubernetes 서비스 디스커버리의 기본 DNS 서버. svc.ns.svc.cluster.local 형식의 레코드를 해석한다."
+  },
+  "f48": {
+    "h": "513aa33d",
+    "def": "Pod 간 트래픽 규칙을 정의하는 K8s 리소스. CNI가 강제하며, 지원하지 않는 CNI에서는 조용히 무시된다."
+  },
+  "f49": {
+    "h": "7110f805",
+    "def": "세 가지 정책 수준: Privileged, Baseline, Restricted. PodSecurityPolicy를 대체한 Pod Security Admission이 namespace별로 적용한다(모드: enforce, audit, warn)."
+  },
+  "f50": {
+    "h": "6f9db05c",
+    "def": "인증/인가 다음, 저장하기 전에 실행된다. 요청을 검증하거나 수정할 수 있다. 웹훅으로 직접 만든 정책을 쓸 수 있다."
+  },
+  "f51": {
+    "h": "5642aeb9",
+    "def": "클러스터 자체를 조절한다. 스케줄링되지 못한 Pod를 위해 노드를 추가하고, 덜 쓰이는 노드를 제거한다."
+  },
+  "f52": {
+    "h": "f358091b",
+    "def": "Vertical Pod Autoscaler(수직 Pod 오토스케일러). 관찰된 사용량을 바탕으로 Pod의 리소스 request를 조정한다. CPU 기준 HPA와는 보통 함께 쓰지 않는다."
+  },
+  "f53": {
+    "h": "3ef56824",
+    "def": "Kubernetes 이벤트 기반 오토스케일러(CNCF). 외부 이벤트와 큐(Kafka, RabbitMQ 등)에 따라 스케일링한다."
+  },
+  "f54": {
+    "h": "01326330",
+    "def": "동적인 환경에서 확장 가능한 앱을 만들고 실행하는 것. 기법: 컨테이너, 마이크로서비스, 선언적 API, 불변 인프라."
+  },
+  "f55": {
+    "h": "0771eff4",
+    "def": "독립적으로 배포할 수 있고 네트워크로 통신하는 작은 서비스들로 이루어진 아키텍처 방식."
+  },
+  "f56": {
+    "h": "86c9e462",
+    "def": "SaaS를 위한 방법론. 선언적 설정, 환경 변수 기반 구성, 상태 없는 프로세스, 스트림으로 다루는 로그를 강조한다."
+  },
+  "f57": {
+    "h": "2cac1f4a",
+    "def": "개발자는 코드를 배포하고, 플랫폼이 인프라와 스케일링(흔히 0까지)을 처리한다. 실행한 만큼 비용을 낸다."
+  },
+  "f58": {
+    "h": "19ef20a4",
+    "def": "Kubernetes 네이티브 서버리스 플랫폼. scale-to-zero, 이벤트 처리(eventing), 단순한 배포를 제공한다."
+  },
+  "f59": {
+    "h": "7ba455cf",
+    "def": "서비스 간 통신을 위한 전용 인프라 계층. 보통 사이드카 프록시를 쓴다. mTLS, 재시도, 관측 가능성을 처리한다."
+  },
+  "f60": {
+    "h": "f55978ac",
+    "def": "Envoy 기반의 인기 있는 서비스 메시. 기능이 풍부하지만 운영이 더 복잡하다."
+  },
+  "f61": {
+    "h": "9501dfd9",
+    "def": "CNCF를 졸업한 서비스 메시. 가볍고(프록시가 Rust로 작성됨) 단순함에 집중한다."
+  },
+  "f62": {
+    "h": "e49fa7c1",
+    "def": "고성능 L7 프록시. Istio, Consul, 많은 API 게이트웨이의 데이터 플레인. CNCF 졸업 프로젝트."
+  },
+  "f63": {
+    "h": "cdb9de06",
+    "def": "사이트 신뢰성 엔지니어링(Site Reliability Engineering). 운영을 소프트웨어 문제로 다룬다. SLI, SLO, 에러 버짓을 쓴다."
+  },
+  "f64": {
+    "h": "dcb626bb",
+    "def": "SLI = 측정한 신호. SLO = 내부 목표. SLA = 위반 시 대가가 있는 외부 계약. 에러 버짓 = 100% − SLO."
+  },
+  "f65": {
+    "h": "7c0e49c4",
+    "def": "클라우드 지출을 관리하고 귀속시키는 운영 프레임워크. 이 분야의 CNCF 프로젝트는 OpenCost다."
+  },
+  "f66": {
+    "h": "579e40f0",
+    "def": "구성 요소를 그 자리에서 고치지 않고 교체한다. 컨테이너가 이 모델에 자연스럽게 맞는다."
+  },
+  "f67": {
+    "h": "46ad0d55",
+    "def": "장애가 난 의존 서비스에 대한 호출을 멈춰 연쇄 장애를 막는 패턴."
+  },
+  "f68": {
+    "h": "71d654a6",
+    "def": "메트릭(숫자 시계열), 로그(시각이 찍힌 이벤트), 트레이스(서비스를 넘나드는 요청 경로)."
+  },
+  "f69": {
+    "h": "d0098c42",
+    "def": "CNCF 졸업 프로젝트. 시계열 DB와 PromQL 쿼리 언어를 갖춘 pull 기반 메트릭 모니터링 및 알림 도구."
+  },
+  "f70": {
+    "h": "3d3bfaf6",
+    "def": "시각화 계층. 메트릭(Prometheus), 로그(Loki), 트레이스(Tempo, Jaeger)용 대시보드."
+  },
+  "f71": {
+    "h": "40f56f6b",
+    "def": "CNCF 프로젝트. 메트릭, 로그, 트레이스를 위한 벤더 중립 계측 프레임워크. 앱을 관측 백엔드에서 분리한다."
+  },
+  "f72": {
+    "h": "9ae4b631",
+    "def": "CNCF를 졸업한 분산 트레이싱 시스템. Uber에서 시작되었다."
+  },
+  "f73": {
+    "h": "7022df31",
+    "def": "CNCF의 로그 수집기. Fluentd는 기능이 풍부하고, Fluent Bit은 가벼워서(C로 작성) 흔히 DaemonSet 전송기로 쓴다."
+  },
+  "f74": {
+    "h": "30120712",
+    "def": "Grafana Labs의 로그 수집 시스템. Prometheus와 비슷하지만 로그용이며, 전체 텍스트가 아니라 레이블을 색인한다."
+  },
+  "f75": {
+    "h": "64ea9d63",
+    "def": "지속적 통합(Continuous Integration) = 자동화된 테스트와 함께 자주 병합. 지속적 전달/배포(Continuous Delivery/Deployment) = 자동화된 릴리스 파이프라인."
+  },
+  "f76": {
+    "h": "8c10c972",
+    "def": "Git이 단일 진실 공급원이고, 오퍼레이터(Argo CD, Flux)가 클러스터 상태를 거기에 맞춘다. 변경은 PR로 이루어진다."
+  },
+  "f77": {
+    "h": "3a97d0d2",
+    "def": "CNCF의 GitOps CD 도구. 강력한 웹 UI와 앱 중심 모델을 갖췄고 기업에서 인기 있다."
+  },
+  "f78": {
+    "h": "63be3f06",
+    "def": "CNCF의 GitOps 툴킷. 조합할 수 있는 컨트롤러로 이루어졌고 멀티테넌시에 강하다."
+  },
+  "f79": {
+    "h": "f765da08",
+    "def": "Kubernetes 패키지 매니저. 차트는 템플릿과 매개변수로 만든 매니페스트 묶음이다. CNCF 졸업 프로젝트."
+  },
+  "f80": {
+    "h": "833d3636",
+    "def": "base와 overlay로 하는 선언적 K8s 설정(템플릿 없음). kubectl에 -k 플래그로 내장되어 있다."
+  },
+  "f81": {
+    "h": "bc2af6ad",
+    "def": "CNCF 프로젝트. Kubernetes 네이티브 CI/CD 프레임워크. Pipeline, Task, Run이 CRD이고 파이프라인 단계는 Pod로 실행된다."
+  },
+  "f82": {
+    "h": "59344184",
+    "def": "똑같은 환경 두 개. 트래픽을 이전 버전(blue)에서 새 버전(green)으로 한 번에 전환한다. 롤백 = 다시 되돌리기."
+  },
+  "f83": {
+    "h": "eacbb697",
+    "def": "트래픽의 작은 비율을 새 버전으로 옮기고, 정상이면 늘리고 아니면 롤백한다."
+  },
+  "f84": {
+    "h": "4a853030",
+    "def": "K8s와 클라우드 제공자를 잇는 컨트롤 플레인 컴포넌트. 하위 컨트롤러 3개: Service(클라우드 LB 프로비저닝), Node(수명 주기), Route(클라우드 라우트). `Service: LoadBalancer`가 `<pending>`에 멈춰 있다면 이 컴포넌트의 문제다."
+  },
+  "f85": {
+    "h": "8f7e54f8",
+    "def": "베어메탈용 LoadBalancer Service 컨트롤러. BGP나 ARP로 외부 IP를 알린다. CCM이 없을 때 클라우드 LB를 대신한다."
+  },
+  "f86": {
+    "h": "33856a52",
+    "def": "내장된 것은 정확히 네 개: `default`, `kube-system`, `kube-public`, `kube-node-lease`. `kube-default`나 `system`이 아니며, `kube-main`/`kube-primary`는 없다."
+  },
+  "f87": {
+    "h": "375d0989",
+    "def": "모든 K8s YAML에는 `apiVersion`, `kind`, `metadata`(그리고 대부분 `spec`)가 필요하다. `namespace`는 최상위가 아니라 `metadata` **안에** 있다. `data`는 ConfigMap/Secret에만 있다."
+  },
+  "f88": {
+    "h": "4de2045c",
+    "def": "**etcd**, Consul, CockroachDB, TiKV가 쓰는 현대적 합의 프로토콜. 정족수(quorum) 기반이라 과반을 가진 쪽만 쓰기를 할 수 있다. split brain을 막는다."
+  },
+  "f89": {
+    "h": "d7feda97",
+    "def": "항상 **홀수**이고 ≥ 3(보통 3 또는 5). 노드 3개는 장애 1개를, 5개는 2개를 견딘다. 짝수로 늘려도 장애 허용은 늘지 않고 동률 상황만 나빠진다."
+  },
+  "f90": {
+    "h": "187c1aff",
+    "def": "DNS(CoreDNS)가 표준이다. Pod는 `<svc>.<ns>.svc.cluster.local`을 해석한다. 환경 변수(`<SVC>_SERVICE_HOST`)는 오래된 대체 수단으로, **Pod가 시작될 때 있던 Service만 보인다**. 나중에 만든 Service는 알 수 없다."
+  },
+  "f91": {
+    "h": "fb892a35",
+    "def": "`clusterIP: None`인 Service. DNS가 가상 IP가 아니라 **Pod IP를 직접** 반환한다. StatefulSet이 이를 써서 각 Pod를 `<pod>.<svc>.<ns>.svc.cluster.local`로 부를 수 있게 한다."
+  },
+  "f92": {
+    "h": "f41365be",
+    "def": "Flannel은 Pod 네트워킹을 처리하지만 혼자서는 **NetworkPolicy를 강제하지 않는다**. Calico와 함께 쓰거나(canal) 대신 Cilium/Calico를 쓴다. 흔한 시험 함정."
+  },
+  "f93": {
+    "h": "fff0dad6",
+    "def": "서로 다른 계층이다. **kube-proxy**는 Service IP에서 Pod로 가는 NAT 규칙(iptables/IPVS/nftables)을 설정한다. **CNI**는 실제 Pod 간 패킷을 나른다. kube-proxy는 애플리케이션 트래픽을 나르지 않는다."
+  },
+  "f94": {
+    "h": "0952a415",
+    "def": "**`runsc`**는 gVisor의 샌드박스 런타임이다(사용자 공간 커널이 시스템 콜을 가로챔). **`kata`**는 각 컨테이너를 가벼운 VM 안에서 실행한다. 둘 다 더 강한 격리를 위한 **샌드박스 런타임**이다."
+  },
+  "f95": {
+    "h": "e614be15",
+    "def": "OPA = 범용 정책 엔진. 정책은 (Python이 아니라) **Rego**로 작성한다. **Gatekeeper**는 K8s 어드미션 연동이다. OPA는 Terraform, CI, Envoy ext-authz에서도 동작한다. `opa test`로 로컬에서 테스트할 수 있다."
+  },
+  "f96": {
+    "h": "d5434e66",
+    "def": "컨테이너 이미지에 서명하고 출처를 검증한다. 서명을 **Rekor** 투명성 로그에 기록하고, 짧은 수명의 인증서에 **Fulcio**를 쓴다. 어드미션 단계에서 Kyverno나 Sigstore Policy Controller로 검증한다."
+  },
+  "f97": {
+    "h": "ffa189aa",
+    "def": "소프트웨어 자재 명세서(Software Bill of Materials): 이미지에 든 모든 패키지와 버전의 목록. 형식: **CycloneDX**, **SPDX**. 생성 도구: `syft`, `trivy`. `cosign attest`는 서명된 SBOM을 이미지에 붙인다. 다시 빌드하지 않고도 'CVE-X의 영향을 받는가?'에 답할 수 있다."
+  },
+  "f98": {
+    "h": "f02d1449",
+    "def": "CNCF의 런타임 보안 도구. eBPF나 커널 모듈로 Linux **시스템 콜**을 지켜보다가 이상 동작(컨테이너 안에서 셸 실행, 민감한 파일 읽기, 권한 상승)을 알린다. 감지할 뿐 차단하지는 않는다."
+  },
+  "f99": {
+    "h": "fb16bcb5",
+    "def": "**Serving** = scale-to-zero, 트래픽 분할, revision을 갖춘 HTTP 서비스. **Eventing** = CloudEvents를 쓰는 pub/sub(채널, 브로커, 트리거). 서로 별개의 컴포넌트다."
+  },
+  "f100": {
+    "h": "e8200c3c",
+    "def": "Kubernetes 이벤트 기반 오토스케일러. HPA를 감싸 **scale-to-zero**와 외부 소스 기반 스케일링을 더한다: Kafka lag, RabbitMQ 큐 길이, SQS, Prometheus, cron."
+  },
+  "f101": {
+    "h": "336b0000",
+    "def": "Rancher/SUSE가 만든 가벼운 Kubernetes(CNCF Sandbox). apiserver, controller-manager, scheduler, **kubelet**, kube-proxy, containerd를 작은 바이너리 하나(100 MB 미만)에 묶었다. 기본 저장소는 SQLite(HA에는 내장 etcd). 기본 CNI는 **Flannel**이고 NetworkPolicy 컨트롤러가 내장되어 있다. 기본 인그레스는 Traefik. **IoT / 엣지 / 개발 / CI**용으로 만들었다."
+  },
+  "f102": {
+    "h": "07278c86",
+    "def": "CNCF 졸업 프로젝트. Kubernetes 컨트롤 플레인을 **엣지 장치**까지 넓히며 오프라인에서도 동작한다. 공장, 매장, 차량 같은 IoT 상황용으로 설계되었다."
+  },
+  "f103": {
+    "h": "e092ec08",
+    "def": "**안정(GA)** API 버전은 deprecated될 수는 있지만 Kubernetes의 **같은 메이저 버전 안에서는 제거되지 않는다**. **베타**: deprecated된 뒤 최소 **9개월 또는 마이너 릴리스 3번** 중 더 긴 기간 동안 제공된다. **알파**: 보장 없음. 어느 릴리스에서든 바뀌거나 사라질 수 있다."
+  },
+  "f104": {
+    "h": "7694616b",
+    "def": "**SLI** = 실제 측정값(예: '200ms 안에 끝난 요청의 비율'). **SLO** = 그 SLI에 대한 내부 목표(예: 99.9%). **SLA** = 위반하면 대가가 따르는 외부 계약. 항상 SLO > SLA(내부 목표가 더 엄격)."
+  },
+  "f105": {
+    "h": "0d062c12",
+    "def": "`1 − SLO`. 해당 기간에 허용되는 불안정의 양. SLO 99.9% → 에러 버짓 약 43분/월. 다 쓰면 → 위험한 변경을 멈춘다."
+  },
+  "f106": {
+    "h": "2d1de228",
+    "def": "요청을 처리하는 서비스에서 측정할 것: **Rate**(초당 요청 수), **Errors**(실패한 요청), **Duration**(지연 시간 분포). Tom Wilkie가 정리했다."
+  },
+  "f107": {
+    "h": "62ff0fcf",
+    "def": "리소스나 큐에서 측정할 것: **Utilization**(사용 중인 비율 %), **Saturation**(큐 길이 / 락 대기), **Errors**(오류). Brendan Gregg가 정리했다."
+  },
+  "f108": {
+    "h": "46de55b4",
+    "def": "사용자를 상대하는 모든 서비스를 위한 Google SRE의 점검 목록: **Latency**(지연 시간), **Traffic**(트래픽), **Errors**(오류), **Saturation**(포화도)."
+  },
+  "f109": {
+    "h": "cd766477",
+    "def": "워크로드의 Pod를 한 번에 몇 개까지 자발적으로 중단할 수 있는지 제한한다(`minAvailable` 또는 `maxUnavailable`). 축출(`kubectl drain`, Cluster Autoscaler)은 이를 지키지만 노드 장애는 **막지 못하고**, Deployment 롤링 업데이트도 이 제한을 받지 않는다."
+  },
+  "f110": {
+    "h": "e5815922",
+    "def": "구성 요소는 두 묶음: **서비스 프록시**(데이터 플레인 / 사이드카라고도 함. Envoy 등)는 트래픽을 가로채고, **컨트롤 플레인**(istiod 등)은 프록시를 설정한다. '데이터 플레인과 런타임 플레인'이 아니다."
+  },
+  "f111": {
+    "h": "cd68342d",
+    "def": "선언적(declarative), 버전 관리되고 불변(versioned and immutable), 자동으로 pull(pulled automatically), 계속 조정(continuously reconciled). CNCF 워킹 그룹의 정의이며 이 네 가지가 모이면 GitOps다."
+  },
+  "f112": {
+    "h": "4ddc19b9",
+    "def": "**Flux**와 **Argo CD**. 둘 다 pull 기반 GitOps 컨트롤러다. Terraform은 push 방식 IaC이고 Tekton은 CI이므로 둘 다 GitOps가 아니다. `kubectl apply`를 실행하는 Jenkins는 GitOps가 아니라 push 방식 CI/CD다."
+  },
+  "f113": {
+    "h": "b8af45ab",
+    "def": "**Pull**: 클러스터 안의 에이전트가 Git을 지켜보다가 변경을 적용한다(Argo CD, Flux). 클러스터 자격 증명이 밖으로 나가지 않는다. **Push**: CI가 밖에서 `kubectl apply`를 실행한다. 이것은 GitOps가 아니라 일반적인 CI/CD다."
+  },
+  "f114": {
+    "h": "9c55fe43",
+    "def": "Argo CD / Flux의 조정 루프는 클러스터 상태를 Git과 끊임없이 비교한다. 드리프트가 생기면 알리거나 자동으로 되돌릴 수 있다(auto-sync). 수동 `kubectl edit`은 다음 동기화 때 취소된다."
+  },
+  "f115": {
+    "h": "80018b5f",
+    "def": "GitOps 도구는 이미지를 빌드하지 않는다. Flux Image Update Automation과 Argo CD Image Updater는 레지스트리를 지켜보다가 새 태그를 Git에 자동으로 커밋하고, 조정기가 이를 적용한다."
+  },
+  "f116": {
+    "h": "39a52761",
+    "def": "Bitnami 프로젝트. 클러스터의 공개 키로 Secret을 암호화해(`kubeseal`) 그 클러스터만 복호화할 수 있게 한다. 만들어진 `SealedSecret`은 Git에 안전하게 커밋할 수 있다. '공개 저장소에 시크릿을 어떻게 저장하지?'를 해결한다."
+  },
+  "f117": {
+    "h": "720f824e",
+    "def": "SOPS(Mozilla에서 시작해 지금은 CNCF 프로젝트)는 KMS, age, GPG로 YAML/JSON의 값 단위 암호화를 한다. Flux는 적용할 때 복호화하도록 SOPS를 기본 지원한다."
+  },
+  "f118": {
+    "h": "9ce51cca",
+    "def": "템플릿 하나로 여러 `Application`을 만드는 Argo CD CRD. 여러 클러스터로 퍼뜨리거나(클러스터마다 앱 하나) 팀별 템플릿을 쓰는 패턴에 유용하다."
+  },
+  "f119": {
+    "h": "bc31841d",
+    "def": "**CI/CD**는 애플리케이션 아티팩트를 내보낸다(Jenkins, GitHub Actions, Tekton). **IaC**는 인프라를 프로비저닝한다(Terraform, Pulumi, CloudFormation). **GitOps**는 클러스터 안의 에이전트로 클러스터 상태를 Git에 맞춘다(Argo CD, Flux). 바꾸는 대상이 서로 다르다."
+  },
+  "f120": {
+    "h": "72edbfe4",
+    "def": "인프라를 프로비저닝하는 선언적 코드: 클라우드 계정, VPC, VM, IAM, K8s 클러스터 자체. 도구: Terraform, OpenTofu, Pulumi, CloudFormation, Bicep, Crossplane, AWS CDK."
+  },
+  "f121": {
+    "h": "db6f3ba2",
+    "def": "HashiCorp의 IaC 도구. 선언적 HCL로 원하는 인프라를 기술하고, `terraform apply`가 클라우드 상태를 거기에 맞춘다. **push 기반**이며 보통 개발자 컴퓨터나 CI 러너에서 실행한다. OpenGitOps 기준으로는 GitOps가 아니다."
+  },
+  "f122": {
+    "h": "38ed74cf",
+    "def": "CNCF 졸업 프로젝트. 클라우드 리소스(RDS, S3, IAM)를 Kubernetes CRD로 나타내, GitOps 컨트롤러가 워크로드를 조정하듯 *인프라*도 조정할 수 있게 한다. IaC와 GitOps를 잇는다."
+  },
+  "f123": {
+    "h": "5c762ddc",
+    "def": "Elastic의 가벼운 Go 기반 로그 전송기. **Beats** 제품군의 하나다(로그는 Filebeat, 메트릭은 Metricbeat, 네트워크는 Packetbeat 등). Logstash로 보내거나 Elasticsearch/OpenSearch로 직접 보낸다."
+  },
+  "f124": {
+    "h": "9bacd538",
+    "def": "분산 검색 + 분석 제품군. (Elastic이 SSPL/Elastic License로 바꾸었을 때 만들어진) AWS 주도의 Elasticsearch 포크. 지금은 Linux Foundation 산하 OpenSearch Foundation이 관리한다. 예전 Elasticsearch와 API가 호환된다."
+  },
+  "f125": {
+    "h": "6c09f51d",
+    "def": "12-Factor App의 원칙 11. 앱은 **stdout/stderr**로 로그를 내보내고, 플랫폼이 이를 모아 전송한다. 관측 도구는 로그 스트림을 다루며, 디스크의 로그 파일은 일반적인 모니터링 대상이 아니다."
+  },
+  "f126": {
+    "h": "51325479",
+    "def": "`kubectl [COMMAND] [TYPE] [NAME] [FLAGS]`. COMMAND = 작업, TYPE = 리소스 종류, NAME = 특정 인스턴스(생략하면 전체), FLAGS = 선택적 옵션. 이름은 **대소문자를 구분한다**."
+  },
+  "f127": {
+    "h": "d8a5583c",
+    "def": "kubectl은 기본적으로 `$HOME/.kube/config`에서 클러스터 자격 증명을 읽는다. `--kubeconfig=<path>`나 `KUBECONFIG` 환경 변수(`:`로 구분해 여러 파일 지정 가능)로 바꿀 수 있다."
+  },
+  "f128": {
+    "h": "e3956bc5",
+    "def": "`po`(pods), `deploy`(deployments), `svc`(services), `pvc`(persistentvolumeclaims), `pv`(persistentvolumes), `cm`(configmaps), `sa`(serviceaccounts), `ns`(namespaces), `no`(nodes), `ds`(daemonsets), `sts`(statefulsets), `cj`(cronjobs), `ing`(ingresses), `netpol`(networkpolicies), `pdb`(poddisruptionbudgets), `sc`(storageclasses), `crd`(customresourcedefinitions), `rs`(replicasets), `hpa`(horizontalpodautoscalers). 명령에서 긴 이름 대신 쓰는 줄임말이다."
+  },
+  "f129": {
+    "h": "0759cff5",
+    "def": "모든 플래그가 있는 공식 명령 목록: https://kubernetes.io/docs/reference/generated/kubectl/kubectl-commands. 클러스터 안에서 API 문서를 보려면 `kubectl explain <resource>[.field]`을 쓴다(예: `kubectl explain pod.spec.containers`)."
+  },
+  "f130": {
+    "h": "1416a4bd",
+    "def": "**Docker 컨테이너 안에서 K3s 클러스터**를 실행하는 도구. Docker가 있는 어떤 컴퓨터에서든 단일 또는 멀티 노드 K3s를 띄울 수 있어, 로컬 개발과 VM 없이 멀티 노드 동작을 테스트하기에 좋다. K3s는 배포판이고 K3d는 이를 감싼 도구다."
+  },
+  "f131": {
+    "h": "27696f6f",
+    "def": "kube-proxy는 `ClusterIP:port`로 가는 트래픽이 뒤의 `PodIP:port`에 도달하도록 DNAT 규칙(iptables/IPVS/nftables)을 설정한다. **Service** 추상화 수준에서 동작한다. 애플리케이션의 Pod 간 패킷은 **나르지 않는다**. 그것은 CNI의 일이다."
+  }
+}

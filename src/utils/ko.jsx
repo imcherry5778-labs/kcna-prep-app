@@ -12,6 +12,7 @@ import { T, fontBody } from './theme';
 const LOADERS = {
   questions: () => import('../data/ko/questions.json'),
   concepts: () => import('../data/ko/concepts.json'),
+  flashcards: () => import('../data/ko/flashcards.json'),
 };
 const cache = {};
 

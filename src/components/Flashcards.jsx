@@ -3,6 +3,8 @@ import { Check, X, Brain, Eye, EyeOff } from 'lucide-react';
 import Card from './Card';
 import { chipStyle, toggleStyle } from './Filters';
 import { T, fontBody, fontHead, fontMono } from '../utils/theme';
+import { renderInline } from '../utils/conceptRender';
+import { useKo, useKoToggle, KoButton, Ko } from '../utils/ko';
 import config from '../data/config.json';
 import FLASHCARDS from '../data/flashcards.json';
 
@@ -44,6 +46,9 @@ export default function Flashcards({ progress, updateCard }) {
   }, [domainFilter, showKnown]);
 
   const current = deck[idx];
+  const ko = useKo('flashcards', current?.id);
+  // Korean explains the definition, so it stays off until the card is flipped.
+  const koView = useKoToggle(current?.id, { enabled: !!ko && flipped, shortcut: true });
 
   const mark = (status) => {
     if (!current) return;
@@ -121,7 +126,7 @@ export default function Flashcards({ progress, updateCard }) {
       <div
         className={`flip-card ${flipped ? 'flipped' : ''}`}
         onClick={() => setFlipped(!flipped)}
-        style={{ height: 320, marginBottom: 20, cursor: 'pointer' }}
+        style={{ height: koView.show ? 460 : 320, marginBottom: 20, cursor: 'pointer', transition: 'height 0.2s' }}
       >
         <div className="flip-card-inner">
           <div
@@ -167,17 +172,24 @@ export default function Flashcards({ progress, updateCard }) {
               padding: 32,
               display: 'flex',
               flexDirection: 'column',
-              justifyContent: 'center',
+              overflowY: 'auto',
             }}
           >
-            <div style={{
-              fontFamily: fontMono, fontSize: 10, color: T.textDim,
-              letterSpacing: '0.2em', textTransform: 'uppercase', marginBottom: 12,
-            }}>
-              {current.t}
-            </div>
-            <div style={{ fontSize: 17, lineHeight: 1.55, color: T.text }}>
-              {current.def}
+            {/* Auto margins centre short cards and let long ones scroll from the top. */}
+            <div style={{ margin: 'auto 0' }}>
+              <div className="flex flex-wrap items-center justify-between gap-2" style={{ marginBottom: 12 }}>
+                <div style={{
+                  fontFamily: fontMono, fontSize: 10, color: T.textDim,
+                  letterSpacing: '0.2em', textTransform: 'uppercase',
+                }}>
+                  {current.t}
+                </div>
+                {ko && <KoButton show={koView.show} onToggle={koView.toggle} shortcut />}
+              </div>
+              <div style={{ fontSize: 17, lineHeight: 1.55, color: T.text }}>
+                {renderInline(current.def)}
+                <Ko show={koView.show} size={15}>{renderInline(ko?.def)}</Ko>
+              </div>
             </div>
           </div>
         </div>
