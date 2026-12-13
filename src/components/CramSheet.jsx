@@ -1,25 +1,18 @@
-import { useEffect, useMemo, useState } from 'react';
+import { memo, useEffect, useState } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { ChevronUp, List, X as XIcon } from 'lucide-react';
 import Section from './Section';
 import { T, fontBody, fontHead, fontMono } from '../utils/theme';
+import { splitNotes } from '../utils/notes';
+import { useKo, useKoToggle, KoButton } from '../utils/ko';
 // Single source of truth for the cram sheet. Vite inlines it into the bundle
 // at build time via `?raw`, so editing this file is the only step needed to
 // update the in-app cram sheet.
 import notes from '../data/study-notes.md?raw';
 
-// Drop the leading H1 + intro blockquote — those duplicate the page header below.
-function trimFrontMatter(md) {
-  const lines = md.split('\n');
-  // Skip the first H1 and any blank lines after it.
-  let start = 0;
-  if (lines[0]?.startsWith('# ')) {
-    start = 1;
-    while (start < lines.length && lines[start].trim() === '') start += 1;
-  }
-  return lines.slice(start).join('\n');
-}
+// One block per heading, so each part can switch to Korean on its own.
+const BLOCKS = splitNotes(notes);
 
 function slugify(text) {
   return String(text)
@@ -29,18 +22,11 @@ function slugify(text) {
     .replace(/\s+/g, '-');
 }
 
-// Pull the H2 headings to build a sticky table of contents.
-function extractToc(md) {
-  const toc = [];
-  for (const line of md.split('\n')) {
-    const m = /^##\s+(.+?)\s*$/.exec(line);
-    if (m) {
-      const title = m[1].replace(/[*_`]/g, '');
-      toc.push({ id: slugify(title), title });
-    }
-  }
-  return toc;
-}
+// The H2 headings make the table of contents.
+const TOC = BLOCKS.filter((b) => b.heading.startsWith('## ')).map((b) => {
+  const title = b.heading.slice(3).replace(/[*_`]/g, '');
+  return { id: slugify(title), title };
+});
 
 const components = {
   h2: ({ node, children, ...props }) => {
@@ -164,12 +150,35 @@ const components = {
   ),
 };
 
+function Markdown({ children }) {
+  return <ReactMarkdown remarkPlugins={[remarkGfm]} components={components}>{children}</ReactMarkdown>;
+}
+
+// A table cannot show a Korean line under every English cell, so the whole part
+// swaps language in place. The heading stays in English either way.
+const NotesBlock = memo(function NotesBlock({ block }) {
+  const ko = useKo('notes', block.heading);
+  const koView = useKoToggle(block.heading, { enabled: !!ko?.body });
+  // The page header already shows the H1.
+  const heading = block.heading.startsWith('# ') ? '' : block.heading;
+
+  return (
+    <section>
+      <div className="notes-head">
+        {heading && <Markdown>{heading}</Markdown>}
+        {ko?.body && <KoButton show={koView.show} onToggle={koView.toggle} />}
+      </div>
+      <div lang={koView.show ? 'ko' : 'en'} style={koView.show ? { wordBreak: 'keep-all', overflowWrap: 'anywhere' } : undefined}>
+        <Markdown>{koView.show ? ko.body : block.body}</Markdown>
+      </div>
+      {block.rule && <hr style={{ border: 'none', borderTop: `1px solid ${T.border}`, margin: '28px 0' }} />}
+    </section>
+  );
+});
+
 export default function CramSheet() {
   const [showToc, setShowToc] = useState(false);
   const [showTop, setShowTop] = useState(false);
-
-  const cleanedMd = useMemo(() => trimFrontMatter(notes), []);
-  const toc = useMemo(() => extractToc(cleanedMd), [cleanedMd]);
 
   useEffect(() => {
     const onScroll = () => setShowTop(window.scrollY > 600);
@@ -191,7 +200,8 @@ export default function CramSheet() {
       >
         <div style={{ fontSize: 14, lineHeight: 1.6, color: T.textMuted, marginBottom: 8 }}>
           Dense, exam-focused notes. Read once the night before, again the morning of.
-          Trap callouts mark the places people lose points. Tap the menu icon for a section jump.
+          Trap callouts mark the places people lose points. Tap the menu icon for a section jump,
+          or <span lang="ko">한글 보기</span> to switch one part to Korean.
         </div>
       </Section>
 
@@ -199,9 +209,7 @@ export default function CramSheet() {
         background: T.bgCard, border: `1px solid ${T.border}`,
         borderRadius: 8, padding: '8px 24px 28px',
       }}>
-        <ReactMarkdown remarkPlugins={[remarkGfm]} components={components}>
-          {cleanedMd}
-        </ReactMarkdown>
+        {BLOCKS.map((block) => <NotesBlock key={block.heading} block={block} />)}
       </div>
 
       {/* Floating TOC trigger (always visible) */}
@@ -271,7 +279,7 @@ export default function CramSheet() {
               </button>
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-              {toc.map(({ id, title }) => (
+              {TOC.map(({ id, title }) => (
                 <button
                   key={id}
                   onClick={() => scrollToSection(id)}

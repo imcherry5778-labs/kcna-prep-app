@@ -1,4 +1,4 @@
-// Checks src/data/ko/*.json (the Korean reading aid) against the English data.
+// Checks src/data/ko/* (the Korean reading aid) against the English data.
 //
 //   npm run check:ko              report problems, exit 1 if there are any
 //   npm run check:ko -- --stamp   record the current English text as translated
@@ -8,6 +8,7 @@
 // stale: update the Korean, then run with --stamp.
 import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
+import { splitNotes } from '../src/utils/notes.js';
 
 const DATA = new URL('../src/data/', import.meta.url);
 const read = (f) => JSON.parse(readFileSync(new URL(f, DATA), 'utf8'));
@@ -43,6 +44,7 @@ const spelledOut = (s) => new Set([
 const numbers = (s) => new Set(s.match(/\d+(?:\.\d+)*/g) || []);
 const literals = (s) => new Set((s.match(/`[^`]+`/g) || []).map((x) => x.replace(/^`([A-Z]\w+)s`$/, '`$1`')));
 const missing = (a, b) => [...a].filter((x) => !b.has(x));
+const hashOf = (value) => createHash('sha256').update(JSON.stringify(value)).digest('hex').slice(0, 8);
 const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 function compare(en, ko) {
@@ -63,21 +65,20 @@ function compare(en, ko) {
 }
 
 let problems = 0;
+const report = (id, field, message) => {
+  problems += 1;
+  console.log(`${id} ${field}: ${message}`);
+};
+
 for (const [kind, { text, lists }] of Object.entries(KINDS)) {
   const english = new Map(read(`${kind}.json`).map((x) => [x.id, x]));
   const korean = read(`ko/${kind}.json`);
-  const report = (id, field, message) => {
-    problems += 1;
-    console.log(`${id} ${field}: ${message}`);
-  };
 
   for (const [id, ko] of Object.entries(korean)) {
     const en = english.get(id);
     if (!en) { report(id, '-', 'no such id in the English data'); continue; }
 
-    const hash = createHash('sha256')
-      .update(JSON.stringify([...text, ...lists].map((f) => en[f])))
-      .digest('hex').slice(0, 8);
+    const hash = hashOf([...text, ...lists].map((f) => en[f]));
     if (stamp) ko.h = hash;
     else if (ko.h !== hash) report(id, '-', 'stale: the English changed after this was translated');
 
@@ -102,6 +103,47 @@ for (const [kind, { text, lists }] of Object.entries(KINDS)) {
 
   if (stamp) writeFileSync(new URL(`ko/${kind}.json`, DATA), `${JSON.stringify(korean, null, 2)}\n`);
   console.log(`${kind}: ${Object.keys(korean).length} of ${english.size} translated`);
+}
+
+// The cram sheet is Markdown: compare it heading by heading.
+{
+  const file = (f) => readFileSync(new URL(f, DATA), 'utf8');
+  const FENCE = /^```[\s\S]*?^```$/gm;
+  const shape = (body) => {
+    const plain = body.replace(FENCE, '');
+    return {
+      'table rows': (plain.match(/^\|/gm) || []).length,
+      'list items': (plain.match(/^\s*(?:-|\d+\.) /gm) || []).length,
+      // Comments inside a code block may be translated, the code may not.
+      code: (body.match(FENCE) || []).join('\n').replace(/ +#.*$/gm, ''),
+    };
+  };
+
+  const english = splitNotes(file('study-notes.md'));
+  const korean = new Map(splitNotes(file('ko/study-notes.md')).map((b) => [b.heading, b]));
+  const withText = english.filter((b) => b.body);
+
+  for (const en of withText) {
+    const ko = korean.get(en.heading);
+    if (!ko?.body) { report('notes', en.heading, 'missing'); continue; }
+    const hash = hashOf(en.body);
+    if (stamp) ko.hash = hash;
+    else if (ko.hash !== hash) report('notes', en.heading, 'stale: the English changed after this was translated');
+
+    const [a, b] = [shape(en.body), shape(ko.body)];
+    for (const key of Object.keys(a)) if (a[key] !== b[key]) report('notes', en.heading, `${key} differ: ${a[key]} / ${b[key]}`);
+    compare(en.body.replace(FENCE, ''), ko.body.replace(FENCE, ''))
+      .filter((m) => m !== 'bold markers differ')
+      .forEach((m) => report('notes', en.heading, m));
+  }
+  const known = new Set(english.map((b) => b.heading));
+  for (const heading of korean.keys()) if (!known.has(heading)) report('notes', heading, 'no such heading in the English notes');
+
+  if (stamp) {
+    const out = [...korean.values()].map((b) => [b.heading, b.hash && `<!-- en: ${b.hash} -->`, b.body && `\n${b.body}`].filter(Boolean).join('\n'));
+    writeFileSync(new URL('ko/study-notes.md', DATA), `${out.join('\n\n')}\n`);
+  }
+  console.log(`notes: ${withText.filter((b) => korean.get(b.heading)?.body).length} of ${withText.length} translated`);
 }
 
 console.log(problems ? `${problems} problem(s)` : 'OK');

@@ -3,14 +3,14 @@
 Dense, exam-focused. Read once the night before, again the morning of. **TRAP** callouts mark the places people lose points.
 
 > **Exam shape:** 60 multiple-choice questions, 90 minutes, pass mark **75%**.
-> **Domain weights:** Kubernetes Fundamentals **46%** · Container Orchestration **22%** · Cloud Native Architecture **16%** · Observability **8%** · App Delivery **8%**.
+> **Domain weights:** Kubernetes Fundamentals **44%** · Container Orchestration **28%** · Cloud Native App Delivery **16%** · Cloud Native Architecture (including Observability) **12%**.
 > **Strategy:** spend the most time on Fundamentals. Read every option — KCNA trades on subtle distinctions (DaemonSet vs Deployment, ClusterIP vs NodePort, HPA vs VPA vs CA, Flannel vs Calico for policy, kube-proxy vs CNI traffic).
 >
 > **Method:** never memorize a term in isolation. If the question is "what is a Gauge?" you should be able to also state Counter / Histogram / Summary in the same breath — the wrong answers are usually one of the siblings.
 
 ---
 
-## 1. Kubernetes Architecture & Fundamentals (46%)
+## 1. Kubernetes Architecture & Fundamentals (44%)
 
 ### Control plane components
 
@@ -45,7 +45,7 @@ The CCM is what bridges Kubernetes and the underlying cloud provider's API. Clou
 - No CCM installed (vanilla K8s on bare metal). Use **MetalLB** if you need LoadBalancer Services on bare metal.
 - CCM lacks the IAM credentials to call the cloud API.
 - No cloud quota left for new load balancers.
-- A misconfigured `loadBalancerClass` annotation pointing at a controller that isn't installed.
+- `spec.loadBalancerClass` names a controller that isn't installed.
 
 The wrong-answer distractors — *Load Balancer Manager, Cloud Architecture Manager, Cloud Load Balancer Manager* — are made-up component names. The real one is **Cloud Controller Manager**.
 
@@ -140,7 +140,7 @@ Other scheduling controls you should recognize:
 
 **Init vs sidecar containers:**
 - **Init containers** run **sequentially before** the main containers and must complete. Use for setup (db migrations, fetching config).
-- **Sidecar containers** are now **first-class** (GA in 1.29) — they're init containers with `restartPolicy: Always` that stay up alongside the main container. Use for log shippers, mesh proxies.
+- **Sidecar containers** are now **first-class** (on by default since 1.29, GA in 1.33) — they're init containers with `restartPolicy: Always` that stay up alongside the main container. Use for log shippers, mesh proxies.
 
 **Lifecycle hooks:** `postStart` runs right after a container starts; `preStop` runs before SIGTERM (use it to drain connections). `terminationGracePeriodSeconds` (default 30s) is the SIGTERM-to-SIGKILL window.
 
@@ -152,7 +152,7 @@ Other scheduling controls you should recognize:
 | **ReplicaSet** | Almost never directly. Use Deployment. | Maintains a stable set of replicas. |
 | **Deployment** | Stateless apps (web, API). | Owns ReplicaSets. Rolling update by default. |
 | **StatefulSet** | Stable network IDs + persistent identity (DBs, Kafka, ZooKeeper). | Pods get ordinal names: `web-0`, `web-1`. Per-Pod PVC via `volumeClaimTemplates`. |
-| **DaemonSet** | One Pod per node (log shipper, CNI, kube-proxy). | Bypasses the scheduler — runs on every matching node. |
+| **DaemonSet** | One Pod per node (log shipper, CNI, kube-proxy). | Runs on every matching node. The default scheduler still places the Pods, using node affinity that the controller adds. |
 | **Job** | Run-to-completion task. | Can run in parallel via `parallelism`/`completions`. |
 | **CronJob** | Scheduled Job (cron expression). | Beware overlapping runs — set `concurrencyPolicy`. |
 
@@ -180,14 +180,14 @@ Kubernetes assigns each Pod a **QoS class** based on those values:
 - **`LimitRange`** — sets default requests/limits and min/max per container in a namespace. Applied at admission.
 - **`ResourceQuota`** — caps total namespace usage (e.g., max 100 Pods, 50 CPU, 100Gi memory, 5 PVCs).
 
-**TRAP:** if a Pod has limits but no requests, Kubernetes copies the limit into the request. Result: it's **Guaranteed**, but its scheduling demand may be higher than you expected.
+**TRAP:** if a container has limits but no requests, Kubernetes copies the limit into the request. With limits for both CPU and memory, the Pod becomes **Guaranteed**, but its scheduling demand may be higher than you expected.
 
 ### Autoscaling — all 5 axes side by side
 
 | Scaler | Scales | Trigger | When to use |
 |---|---|---|---|
 | **HPA (HorizontalPodAutoscaler)** | Pod **count** (replicas). | Metrics: CPU, memory, custom (Prometheus, external). Needs **metrics-server** for CPU/memory. | Burst traffic on stateless services. |
-| **VPA (VerticalPodAutoscaler)** | Pod **resource requests** (CPU/RAM). | Observed usage over time. Modes: `Off` / `Initial` / `Recreate` / `Auto`. | Right-size workloads where you don't know ideal requests. |
+| **VPA (VerticalPodAutoscaler)** | Pod **resource requests** (CPU/RAM). | Observed usage over time. Modes: `Off` / `Initial` / `Recreate` / `InPlaceOrRecreate` (`Auto` is deprecated). | Right-size workloads where you don't know ideal requests. |
 | **CA (Cluster Autoscaler)** | **Node count** in a node group. | Pending Pods that can't be scheduled → scale up. Underutilized nodes → scale down (delay ~10 min). | Dynamic cluster size on cloud. |
 | **KEDA** | Pod count (wraps HPA) including **scale-to-zero**. | Event-source metrics: Kafka lag, RabbitMQ depth, SQS, cron, Prometheus, etc. | Event-driven and bursty workloads (queue workers, ETL). |
 | **Karpenter** | Nodes (alternative to CA). | Just-in-time node provisioning chosen from instance types. | AWS-heavy clusters wanting faster scale-up and bin packing. |
@@ -205,9 +205,9 @@ Kubernetes assigns each Pod a **QoS class** based on those values:
 
 | Provisioner / driver | Installed via | Typical cluster |
 |---|---|---|
-| **AWS EBS / EFS / FSx CSI Driver** | Helm chart or operator | EKS |
-| **GCP PD CSI Driver** | Helm chart | GKE |
-| **Azure Disk / Files CSI Driver** | Helm chart | AKS |
+| **AWS EBS / EFS / FSx CSI Driver** | EKS add-on or Helm chart | EKS |
+| **GCP PD CSI Driver** | Built into GKE | GKE |
+| **Azure Disk / Files CSI Driver** | Built into AKS | AKS |
 | **Longhorn** | Operator | On-prem / homelab |
 | **Rook (Ceph)** | Operator | On-prem block / object / file |
 | **OpenEBS** | Operator | On-prem container-native |
@@ -225,7 +225,7 @@ Kubernetes assigns each Pod a **QoS class** based on those values:
 
 ### PodDisruptionBudget (PDB)
 
-Protects HA workloads during **voluntary** disruptions (kubectl drain, deployment update, autoscaler scale-down).
+Protects HA workloads during **voluntary** disruptions that go through eviction (`kubectl drain`, autoscaler scale-down). Deployment rolling updates are not limited by a PDB; they follow `maxUnavailable` / `maxSurge`.
 
 ```yaml
 spec:
@@ -251,7 +251,7 @@ spec:
 
 | Protocol | Used by |
 |---|---|
-| **Raft** | **etcd** (the Kubernetes control plane store), Consul, CockroachDB, TiKV, MongoDB (since 4.0). |
+| **Raft** | **etcd** (the Kubernetes control plane store), Consul, CockroachDB, TiKV. MongoDB uses a Raft-like protocol. |
 | **Paxos** | Google Chubby, Spanner, the academic ancestor of Raft. |
 | **ZAB** (ZooKeeper Atomic Broadcast) | Apache **ZooKeeper**. |
 
@@ -259,7 +259,7 @@ spec:
 
 **Where this sits in Kubernetes:**
 
-- **etcd** itself is the consensus layer for cluster state. Loses majority → API server goes read-only.
+- **etcd** itself is the consensus layer for cluster state. Loses majority → no changes can be made to the cluster (Pods that are already running keep running).
 - **The app running on Kubernetes** (a database, a message broker, a custom service) is responsible for its **own** consensus. Kubernetes gives you scheduling and stable identity (StatefulSet); it doesn't implement consensus *for* your app.
 - Distributed apps that need consensus typically ship as an **Operator** that manages member discovery, leader election, and quorum sizing.
 
@@ -270,7 +270,7 @@ spec:
 
 ---
 
-## 2. Networking & Services (Kubernetes 46% + Orchestration 22%)
+## 2. Networking & Services (Fundamentals 44% + Orchestration 28%)
 
 ### The 4 requirements of the cluster network model
 
@@ -279,7 +279,7 @@ spec:
 3. The Pod sees itself with the same IP that others see it with.
 4. Containers inside a Pod share a network namespace (same `localhost`).
 
-The **CNI plugin** (Cilium, Calico, Flannel, Weave, AWS VPC CNI) implements these.
+The **CNI plugin** (Cilium, Calico, Flannel, AWS VPC CNI) implements these.
 
 ### kube-proxy vs application traffic — two different planes
 
@@ -288,7 +288,7 @@ A common confusion: **kube-proxy doesn't carry application packets**. It program
 | | **kube-proxy** | **Application / Pod-to-Pod traffic** |
 |---|---|---|
 | What flows | Nothing (it's a control program, not a packet router). | The actual TCP/UDP/HTTP packets between Pods. |
-| What it does | Programs **iptables / IPVS / nftables / eBPF** rules that DNAT a `ClusterIP:port` → a backing `PodIP:port`. | Goes Pod → kernel → **CNI** plugin → other Pod's kernel. CNI handles the L2/L3 path (overlay or BGP). |
+| What it does | Programs **iptables / IPVS / nftables** rules that DNAT a `ClusterIP:port` → a backing `PodIP:port`. | Goes Pod → kernel → **CNI** plugin → other Pod's kernel. CNI handles the L2/L3 path (overlay or BGP). |
 | Layer | Service abstraction (L4 NAT). | Pod network (L3 routing). |
 | Disappears when | **Cilium replaces kube-proxy** — eBPF programs the same DNAT directly in the kernel, no `iptables` rules. | Never; the CNI is always present. |
 
@@ -299,8 +299,8 @@ A common confusion: **kube-proxy doesn't carry application packets**. It program
 | Mode | Status | Notes |
 |---|---|---|
 | **iptables** | Default. | Stable, scales OK; rule lookup is O(n) — gets slow at thousands of Services. |
-| **IPVS** | Mature. | Hash-based, much faster at scale; supports more LB algorithms (rr, lc, dh, sh). |
-| **nftables** | GA in **1.31**. | Modernized iptables successor. |
+| **IPVS** | **Deprecated** in 1.35. | Hash-based, faster than iptables at scale; supports more LB algorithms (rr, lc, dh, sh). |
+| **nftables** | GA in **1.33**. | Modern successor to iptables; recommended instead of IPVS. |
 | ~~userspace~~ | Removed. | Don't reference it on the exam. |
 
 ### Service types — each builds on the previous
@@ -311,7 +311,7 @@ A common confusion: **kube-proxy doesn't carry application packets**. It program
 | **NodePort** | ClusterIP + a port on every node. | **30000–32767** | Dev / on-prem without LB. |
 | **LoadBalancer** | NodePort + an external cloud LB. | — | Production external access (cloud). |
 | **ExternalName** | DNS **CNAME** to an external host. No proxy, no IP. | — | Aliasing an external service. |
-| **Headless** (`clusterIP: None`) | DNS returns the **Pod IPs** directly, no virtual IP. | — | StatefulSet pod-to-pod, custom load-balancing. |
+| **Headless** (`clusterIP: None`, not a separate type) | DNS returns the **Pod IPs** directly, no virtual IP. | — | StatefulSet pod-to-pod, custom load-balancing. |
 
 **TRAP:** a LoadBalancer Service automatically also gets a NodePort and a ClusterIP. They stack.
 
@@ -325,7 +325,7 @@ A common confusion: **kube-proxy doesn't carry application packets**. It program
 
 | | **Ingress** | **Gateway API** |
 |---|---|---|
-| Status | Stable since 1.19. Still supported. | GA in **1.29**. Where the ecosystem is heading. |
+| Status | Stable since 1.19. Still supported, but frozen (no new features). | GA since **v1.0** (October 2023). It is installed as CRDs and has its own release cycle. Where the ecosystem is heading. |
 | Roles | One resource type — overloaded. | **Role-oriented:** `GatewayClass` (infra provider), `Gateway` (cluster-op), `HTTPRoute` (app-dev). |
 | Protocols | HTTP(S) primarily. | HTTP, HTTPS, TLS, TCP, UDP, gRPC. |
 | Extensibility | Annotations (vendor-specific, not portable). | Typed config, portable. |
@@ -380,7 +380,7 @@ The exam asks "how do Pods find each other?" — there are **two** built-in answ
 | **Flannel** | ✅ | ❌ — needs a policy controller alongside (Calico). |
 | **Calico** | ✅ | ✅ |
 | **Cilium** | ✅ | ✅ (eBPF, can also do L7 / mesh-level policy). |
-| **Weave Net** | ✅ | ✅ |
+| **Weave Net** (no longer maintained) | ✅ | ✅ |
 | **AWS VPC CNI** | ✅ | ✅ (with the Network Policy add-on, since v1.14+). |
 | **Canal** | ✅ (Flannel) | ✅ (Calico component) — historical "Flannel + Calico" combo. |
 
@@ -393,7 +393,7 @@ The exam asks "how do Pods find each other?" — there are **two** built-in answ
 
 ---
 
-## 3. Container Orchestration & Open Standards (22%)
+## 3. Container Orchestration & Open Standards (28%)
 
 ### The "Big Six" open standards
 
@@ -443,21 +443,21 @@ Vanilla Kubernetes is heavy. These distributions trim it for the edge, IoT, dev,
 
 | Distribution | Vendor | What's special |
 |---|---|---|
-| **K3s** | Rancher / SUSE (CNCF Sandbox) | Single ~50MB binary that **bundles** kube-apiserver, controller-manager, scheduler, **kubelet**, kube-proxy, and containerd. Default datastore is **SQLite** (embedded etcd or external DB for HA). Default CNI is **Flannel** (so NP needs Calico/Cilium). Default ingress is **Traefik**. Used in **IoT, edge, CI, homelab**. |
+| **K3s** | Rancher / SUSE (CNCF Sandbox) | Single small binary (under 100 MB) that **bundles** kube-apiserver, controller-manager, scheduler, **kubelet**, kube-proxy, and containerd. Default datastore is **SQLite** (embedded etcd or external DB for HA). Default CNI is **Flannel**, plus a built-in NetworkPolicy controller. Default ingress is **Traefik**. Used in **IoT, edge, CI, homelab**. |
 | **K3d** | Rancher / SUSE | A **wrapper that runs K3s clusters inside Docker containers**. Lets you spin up single- or multi-node K3s clusters quickly on any machine that has Docker. Great for local dev and testing multi-node behavior without VMs. |
 | **K0s** | Mirantis | Single binary, no host deps. Edge-friendly. |
 | **MicroK8s** | Canonical | Snap-installed, opinionated, easy add-ons. Common in dev / Ubuntu shops. |
 | **kind** | SIG | Kubernetes-in-Docker (vanilla upstream K8s). Local dev / CI clusters. |
 | **Minikube** | SIG | Single-node K8s in a VM/container for local dev. |
-| **KubeEdge** | CNCF Incubating | Extends K8s control plane to **edge devices** with offline operation. Designed for IoT scenarios (factories, retail, vehicles). |
-| **OpenYurt** | CNCF Sandbox | Turns a vanilla K8s cluster into a multi-region edge platform. |
+| **KubeEdge** | CNCF Graduated | Extends K8s control plane to **edge devices** with offline operation. Designed for IoT scenarios (factories, retail, vehicles). |
+| **OpenYurt** | CNCF Incubating | Turns a vanilla K8s cluster into a multi-region edge platform. |
 
 **TRAPS:**
 
 - **K3s vs K3d** — easy to mix up. K3s **is** the lightweight Kubernetes distribution. K3d **runs K3s in Docker** — it's a tool that *wraps* K3s for laptop/CI use.
 - A popular prep slide states *"K3s does not use kubelet, but it runs kubelet on the host"* — this is contradictory and technically misleading. **K3s does use kubelet.** What it changes is *packaging*: kubelet, kube-proxy, scheduler, controller-manager, and containerd are **embedded in a single binary process**, not run as separate daemons. If exam wording echoes the prep-slide phrasing, read it as "doesn't run kubelet as a separate daemon."
 - The same slide says *"K3s uses kube-proxy to proxy node connections; K8s uses kube-proxy to proxy individual containers."* This distinction doesn't exist. In **both** distros, kube-proxy programs **Service-level** NAT rules (`ClusterIP:port` → backend `PodIP:port`). It does not carry per-container traffic in either case — Pod-to-Pod packets flow through the **CNI**.
-- Smaller distro = smaller attack surface, but K3s' Flannel default means NetworkPolicy is silently ignored unless you add an enforcer.
+- Flannel alone ignores NetworkPolicy, but K3s adds its own NetworkPolicy controller, so policies **do** work on a default K3s cluster.
 
 **Edge / IoT use cases that show up on the exam:**
 - 5G base stations and Multi-access Edge Computing (MEC).
@@ -496,7 +496,7 @@ metadata:
 |---|---|
 | **Privileged** | Anything. For system / CNI / monitoring DaemonSets. |
 | **Baseline** | Blocks known privilege escalations with minimal friction (no hostPath, no hostNetwork, no privileged containers). |
-| **Restricted** | Heavily hardened. Non-root, read-only root FS, drop ALL capabilities, seccomp `RuntimeDefault`, no hostPort. |
+| **Restricted** | Heavily hardened. Baseline plus: non-root, no privilege escalation, drop ALL capabilities, seccomp `RuntimeDefault` or `Localhost`, limited volume types. (A read-only root filesystem is good practice but not part of the profile.) |
 
 **Three modes (action):**
 
@@ -530,7 +530,7 @@ metadata:
 
 ### Secrets — what they are, and aren't
 
-- Stored in etcd as **base64**, *not encrypted* by default.
+- Values are only **base64-encoded** and sit in etcd *unencrypted* by default.
 - Enable **encryption at rest** via the API server's `--encryption-provider-config` to actually encrypt.
 - For real secret management at scale: **External Secrets Operator**, **HashiCorp Vault**, **Sealed Secrets**, cloud KMS.
 
@@ -539,7 +539,7 @@ metadata:
 | Concern | Tool / standard |
 |---|---|
 | **Sign images** so you can verify provenance. | **cosign** + **sigstore** (Rekor transparency log, Fulcio CA). |
-| **Software Bill of Materials (SBOM)** so you know what's inside. | **CycloneDX**, **SPDX** formats; `syft`, `cosign attest`. |
+| **Software Bill of Materials (SBOM)** so you know what's inside. | **CycloneDX**, **SPDX** formats; generate with `syft` or `trivy`, attach with `cosign attest`. |
 | **Vulnerability scan** images before deploying. | **Trivy** (most common), Grype, Clair, Snyk, Anchore. |
 | **Slim base images** to reduce attack surface. | **Distroless**, **scratch**, Alpine; multi-stage Docker builds. |
 | **Verify images at admission**. | **Kyverno**, **Gatekeeper (OPA)**, Connaisseur, Sigstore Policy Controller. |
@@ -576,7 +576,7 @@ metadata:
 
 ---
 
-## 5. Cloud Native Architecture & Delivery (16%)
+## 5. Cloud Native Architecture & Delivery (Delivery 16%)
 
 ### 12-Factor App
 
@@ -653,7 +653,7 @@ GitOps tools **don't build images**. After CI builds and pushes a new image, *so
 | Approach | What it does |
 |---|---|
 | **Sealed Secrets** (Bitnami) | A controller in the cluster decrypts; you commit a `SealedSecret` that only that cluster can decrypt. |
-| **SOPS** (Mozilla) | Encrypts at the value level using KMS / age / GPG. Flux integrates with SOPS natively. |
+| **SOPS** (started at Mozilla, now CNCF) | Encrypts at the value level using KMS / age / GPG. Flux integrates with SOPS natively. |
 | **External Secrets Operator** | Pulls real secrets from Vault / cloud KMS at runtime — references in Git, no ciphertext stored. |
 
 **TRAPS:**
@@ -772,17 +772,17 @@ A service mesh has **exactly two component groups**. Know both names for each �
 
 | Stability | Min. support after deprecation announcement |
 |---|---|
-| **Stable (GA)** | **At least 12 months or 3 minor releases** (whichever is longer). |
-| **Beta** | At least 9 months or 3 minor releases. |
+| **Stable (GA)** | **Not removed within a major version** of Kubernetes, even when deprecated. |
+| **Beta** | At least 9 months or 3 minor releases (whichever is longer). |
 | **Alpha** | None — alpha APIs can change or disappear in any release. |
 
-So a stable API element you depend on today is guaranteed at least **a full year** of life after the project announces it's going away. That window is the time you have to migrate.
+So a stable API version such as `apps/v1` stays for as long as Kubernetes is at v1. Beta versions are the ones that disappear, which is why upgrades break manifests that still use them.
 
-**TRAP:** *"How long is a stable API supported after deprecation?"* → **12 months** (or 3 releases, whichever is longer).
+**TRAP:** older study material says a stable API lasts *"12 months or 3 releases"* after deprecation. That was the earlier wording of the policy; the current one says GA versions are not removed within a major version.
 
 ---
 
-## 6. Cloud Native Observability (8%)
+## 6. Cloud Native Observability (12% together with Architecture)
 
 ### The three signals + the unifier
 
@@ -807,7 +807,7 @@ So a stable API element you depend on today is guaranteed at least **a full year
 
 ### Prometheus metric types — all 4 in one breath
 
-This is the question shape: *"Which type represents a single numerical value that goes up AND down?"* → **Gauge** (D). The wrong answers are always one of the siblings, so know all four together.
+This is the question shape: *"Which type represents a single numerical value that goes up AND down?"* → **Gauge**. The wrong answers are always one of the siblings, so know all four together.
 
 | Type | Behavior | Examples | Query pattern |
 |---|---|---|---|
@@ -891,7 +891,7 @@ This is the question shape: *"Which type represents a single numerical value tha
 
 ---
 
-## 7. FinOps (in App Delivery 8%)
+## 7. FinOps
 
 ### Phases
 
@@ -935,7 +935,7 @@ This is the question shape: *"Which type represents a single numerical value tha
 | **Orchestration** | Kubernetes |
 | **Lightweight / edge** | K3s, K0s, MicroK8s, KubeEdge, OpenYurt |
 | **Packaging** | Helm, Kustomize |
-| **CNI** | Cilium, Calico, Flannel (no NP), Weave |
+| **CNI** | Cilium, Calico, Flannel (no NP) |
 | **Service mesh** | Istio, Linkerd, Consul |
 | **Service proxy / API gateway** | Envoy, NGINX, Contour, Emissary |
 | **Storage drivers** | Rook (Ceph), Longhorn, OpenEBS, MinIO, cloud CSI drivers |
@@ -958,22 +958,22 @@ This is the question shape: *"Which type represents a single numerical value tha
 
 | | They look alike, but… |
 |---|---|
-| **DaemonSet vs Deployment** | DaemonSet runs **one Pod per node** (bypasses the scheduler). Deployment runs **N replicas anywhere**. |
+| **DaemonSet vs Deployment** | DaemonSet runs **one Pod per node**. Deployment runs **N replicas anywhere**. |
 | **StatefulSet vs Deployment** | StatefulSet gives **stable network identity + per-Pod storage**. Use for DBs / clustered apps. |
 | **HPA vs VPA vs CA** | HPA = scale Pod **count** horizontally on metrics. VPA = adjust Pod **resource requests** vertically. CA = scale **node count** when Pods can't be scheduled. **Don't run HPA + VPA on the same metric.** |
 | **HPA vs KEDA** | HPA scales on resource metrics + custom. KEDA wraps HPA and adds **scale-to-zero from external event sources**. |
 | **CA vs Karpenter** | CA scales pre-defined node groups. Karpenter picks the best instance type just-in-time. |
 | **ClusterIP vs NodePort vs LoadBalancer** | Each is a strict superset. LoadBalancer ⊇ NodePort ⊇ ClusterIP. |
 | **kube-proxy vs CNI** | kube-proxy **programs** Service-to-Pod NAT rules. The **CNI** carries the actual Pod-to-Pod packets. Two different planes. |
-| **Flannel vs Calico (NetworkPolicy!)** | Flannel does Pod networking but **does not enforce NetworkPolicy on its own.** Calico, Cilium, Weave do. |
-| **Ingress vs Gateway API** | Ingress = older, single-resource, HTTP-focused. Gateway API = role-split (Gateway/HTTPRoute), multi-protocol, GA in 1.29. |
-| **kube-proxy modes** | iptables (default), IPVS (faster at scale), nftables (1.31). userspace was removed long ago. |
+| **Flannel vs Calico (NetworkPolicy!)** | Flannel does Pod networking but **does not enforce NetworkPolicy on its own.** Calico and Cilium do. |
+| **Ingress vs Gateway API** | Ingress = older, single-resource, HTTP-focused. Gateway API = role-split (Gateway/HTTPRoute), multi-protocol, GA since v1.0 (2023). |
+| **kube-proxy modes** | iptables (default), IPVS (deprecated in 1.35), nftables (GA in 1.33). userspace was removed long ago. |
 | **ConfigMap vs Secret** | Both store key-value config. Secret is base64-encoded, **not encrypted by default** — same trust level as ConfigMap unless you enable encryption-at-rest. |
 | **Volume vs PV vs PVC** | Volume = Pod-level. PV = cluster-level resource. PVC = a user's claim against a PV. |
 | **PVC stuck in Pending** | Almost always: the StorageClass references a provisioner that **isn't installed.** Install the CSI driver / storage operator. |
 | **ReadWriteOnce vs ReadWriteOncePod** | RWO = one node R/W. RWOP = one **Pod** R/W. |
 | **Labels vs Annotations** | **Labels** are queryable selectors (`app=web`). **Annotations** are arbitrary metadata, not selectable. |
-| **Init container vs sidecar** | Init runs to completion *before* the main container. Sidecar (1.29+ as `restartPolicy: Always`) runs *alongside* it. |
+| **Init container vs sidecar** | Init runs to completion *before* the main container. Sidecar (an init container with `restartPolicy: Always`) runs *alongside* it. |
 | **Liveness vs readiness vs startup** | Liveness restarts. Readiness gates traffic. Startup defers liveness until the app finishes booting. |
 | **QoS classes** | Guaranteed (req=lim everywhere) → Burstable → BestEffort. **BestEffort is OOM-killed first.** |
 | **Counter vs Gauge vs Histogram vs Summary** | Counter only goes up. Gauge moves both ways. Histogram aggregates server-side (good for distributed). Summary computes quantiles client-side (doesn't aggregate). |
@@ -1002,15 +1002,15 @@ This is the question shape: *"Which type represents a single numerical value tha
 | **Showback vs Chargeback** | Showback shows the bill. Chargeback collects it. |
 | **Sandbox / Incubating / Graduated** | Sandbox = experimental. Incubating = production-used. Graduated = mature + audited. |
 | **PSP vs PSA** | PSP was removed in 1.25. **PSA replaced it** via namespace labels. |
-| **PodDisruptionBudget protects against…** | **Voluntary** disruptions only (drain, deploy, scale-down). Not node crashes. |
-| **K3s vs vanilla K8s** | K3s = single-binary, tiny footprint, made for IoT / edge / dev. Default CNI is Flannel (so NP needs Calico/Cilium). |
+| **PodDisruptionBudget protects against…** | **Voluntary** evictions only (drain, autoscaler scale-down). Not node crashes, and it does not limit rolling updates. |
+| **K3s vs vanilla K8s** | K3s = single-binary, tiny footprint, made for IoT / edge / dev. Default CNI is Flannel, with a built-in NetworkPolicy controller. |
 | **K3s vs K3d** | **K3s** is the lightweight Kubernetes *distribution*. **K3d** is a tool that runs K3s clusters inside Docker containers — for local dev / CI. K3s is the cluster; K3d is the wrapper. |
 | **Service discovery: DNS vs env vars** | **DNS (CoreDNS)** is the standard — Pods resolve `<svc>.<ns>.svc.cluster.local` to the ClusterIP. **Env vars** (`<SVC>_SERVICE_HOST/PORT`) are a legacy fallback and **only see Services that existed at Pod start**. |
 | **Headless Service in DNS** | Returns the **Pod IPs** directly, not a single virtual IP. Used by StatefulSets to address each Pod by name. |
 | **CoreDNS vs kube-dns** | **CoreDNS** has been the default since 1.13. kube-dns is the older one. |
 | **OpenShift vs K3s vs RKE vs k1s** | **K3s** is the lightweight K8s distribution for **IoT / edge**. OpenShift is Red Hat's full-featured platform. RKE is Rancher's traditional installer (heavier than K3s). "k1s" doesn't exist — distractor. |
 | **OPA + Rego** | OPA policies are written in **Rego** (not Python/YAML). OPA works **outside** Kubernetes too (Terraform, CI, Envoy). Policies can be **tested locally** with `opa test` / `conftest`. |
-| **Stable API deprecation window** | **At least 12 months or 3 minor releases**, whichever is longer. |
+| **Stable vs beta API removal** | GA versions are **not removed within a major version**. Beta: 9 months or 3 minor releases after deprecation, whichever is longer. |
 
 ---
 
@@ -1074,7 +1074,7 @@ Most resources have a short form. Memorize the common ones; these are *the* spel
 | `kubectl scale deploy/<name> --replicas=5` | Imperative scale. |
 | `kubectl apply -f file.yaml` | Declarative apply. |
 | `kubectl apply -k overlays/prod` | Kustomize overlay. |
-| `kubectl get events --sort-by=.lastTimestamp` | Cluster-wide event timeline. |
+| `kubectl get events --sort-by=.lastTimestamp` | Event timeline for the current namespace (add `-A` for all). |
 | `kubectl config view` / `kubectl config use-context <ctx>` | See / switch kubeconfig contexts. |
 | `kubectl auth can-i <verb> <resource>` | Test RBAC permissions. e.g. `kubectl auth can-i delete pods --as=jane`. |
 | `kubectl debug <pod> --image=<img>` | Attach an ephemeral debug container (1.25+). |
@@ -1096,22 +1096,22 @@ If you only have 10 minutes:
 2. **Scheduler:** filter, then score.
 3. **dockershim removed in 1.24.** Default runtime is **containerd**.
 4. **kube-proxy programs Service NAT. CNI carries Pod-to-Pod packets.** Two different planes.
-5. **CNI + NetworkPolicy:** **Flannel does NOT enforce NetworkPolicy.** Calico/Cilium/Weave/AWS-VPC-CNI do.
+5. **CNI + NetworkPolicy:** **Flannel does NOT enforce NetworkPolicy.** Calico/Cilium/AWS-VPC-CNI do.
 6. **PSA profiles:** Privileged, Baseline, Restricted. **Modes:** enforce, audit, warn. PSP is dead since 1.25.
 7. **Service types stack:** ClusterIP ⊂ NodePort ⊂ LoadBalancer. ExternalName = CNAME. Headless = `clusterIP: None`.
-8. **EndpointSlices replaced Endpoints.** Gateway API GA in 1.29. nftables kube-proxy GA in 1.31.
-9. **Sidecar containers GA in 1.29** (`restartPolicy: Always` on an init container).
+8. **EndpointSlices replaced Endpoints.** Gateway API is GA since v1.0 (2023). nftables kube-proxy GA in 1.33, IPVS deprecated in 1.35.
+9. **Sidecar containers GA in 1.33** (`restartPolicy: Always` on an init container).
 10. **Liveness restarts. Readiness gates traffic. Startup defers liveness.**
 11. **HPA = pod count. VPA = pod resource requests. CA = node count. KEDA = scale-to-zero from events. Karpenter = JIT node provisioning.** Don't combine HPA + VPA on the same metric.
 12. **QoS classes:** Guaranteed (req=lim everywhere), Burstable, BestEffort. **BestEffort is OOM-killed first.**
 13. **PVC Pending?** Most likely: provisioner / CSI driver isn't installed. Storage drivers ship as **operators** that the cluster admin installs.
-14. **PDB protects against voluntary disruptions only** (drain, deployment update). Not node crashes.
+14. **PDB protects against voluntary evictions only** (drain, autoscaler scale-down). Not node crashes or rolling updates.
 15. **Prometheus types:** **Counter** (up only), **Gauge** (up & down), **Histogram** (server-side quantiles, aggregates), **Summary** (client-side quantiles, doesn't aggregate). **Histogram > Summary** for distributed systems.
 16. **GitOps is pull-based.** Argo CD, Flux. CD-Delivery (manual click) vs CD-Deployment (automatic).
 17. **12-Factor:** config in env, processes stateless, logs as streams, fast startup + graceful shutdown.
 18. **FinOps:** Inform → Optimize → Operate. Crawl → Walk → Run.
 19. **CNCF maturity:** Sandbox → Incubating → Graduated.
-20. **K8s deprecation policy:** Stable API supported **≥12 months / 3 minor releases** after deprecation. Beta ≥9 months. Alpha = no guarantees.
+20. **K8s deprecation policy:** GA API versions are **not removed within a major version**. Beta: 9 months or 3 minor releases after deprecation, whichever is longer. Alpha = no guarantees.
 21. **Open standards:** OCI (image, runtime, distribution), CRI, CNI, CSI.
 22. **Runtime layers + binary names:** `containerd` / `crio` (high-level), `runc` / `crun` (low-level), **`runsc` (gVisor) / `kata`** (sandboxed). `cgroups` is a kernel feature, not a runtime.
 23. **Image supply chain:** **cosign** signs, **Trivy** scans, **SBOM** lists ingredients, **Kyverno/Gatekeeper** enforces at admission.
@@ -1129,7 +1129,7 @@ If you only have 10 minutes:
 35. **GitOps:** Git is source of truth + an in-cluster agent reconciles. Both **Flux** and **Argo CD** monitor git and apply changes. Terraform / Tekton / Jenkins-running-kubectl-apply are **not** GitOps.
 36. **CI/CD vs IaC vs GitOps:** different objects of change. CI/CD ships **apps** (Jenkins, Tekton). IaC provisions **infra** (Terraform, Pulumi, Crossplane). GitOps reconciles **cluster state** from Git (Argo CD, Flux). All three use Git as source of truth — that's not what makes them different.
 37. **kubectl syntax:** `kubectl [COMMAND] [TYPE] [NAME] [FLAGS]`. Reads `$HOME/.kube/config` by default. Names are case-sensitive. Common short names: `po`, `deploy`, `svc`, `pvc`, `pv`, `cm`, `sa`, `ns`, `no`, `ds`, `sts`, `ing`, `netpol`, `pdb`, `sc`, `crd`. Reference: kubernetes.io/docs/reference/generated/kubectl/kubectl-commands.
-30. **K3s / KubeEdge** are the K8s distros for **IoT / edge**.
+38. **K3s / KubeEdge** are the K8s distros for **IoT / edge**.
 39. **OPA** policies are in **Rego** (not Python). Wrapped by **Gatekeeper** in K8s; works outside K8s too; testable locally before publish.
 40. **Read every option.** When two answers are close, the more specific one is usually right.
 

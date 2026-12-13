@@ -1,18 +1,21 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Languages } from 'lucide-react';
 import { T, fontBody } from './theme';
+import { splitNotes } from './notes';
 
 // Korean reading aid. English stays the source text everywhere; Korean is an
 // optional line shown underneath it, one question or concept at a time.
 //
-// Translations live in src/data/ko/*.json keyed by the same ids as the English
-// data, and are loaded on demand so they never slow down the first paint.
+// Translations live in src/data/ko/ keyed by the same ids (or, for the cram
+// sheet, the same headings) as the English data, and are loaded on demand so they never slow down the first paint.
 // `npm run check:ko` verifies they still match the English.
 
 const LOADERS = {
-  questions: () => import('../data/ko/questions.json'),
-  concepts: () => import('../data/ko/concepts.json'),
-  flashcards: () => import('../data/ko/flashcards.json'),
+  questions: () => import('../data/ko/questions.json').then((m) => m.default),
+  concepts: () => import('../data/ko/concepts.json').then((m) => m.default),
+  flashcards: () => import('../data/ko/flashcards.json').then((m) => m.default),
+  notes: () => import('../data/ko/study-notes.md?raw')
+    .then((m) => Object.fromEntries(splitNotes(m.default).map((b) => [b.heading, b]))),
 };
 const cache = {};
 
@@ -24,9 +27,9 @@ export function useKo(kind, id) {
     if (cache[kind]) return undefined;
     let alive = true;
     LOADERS[kind]()
-      .then((m) => {
-        cache[kind] = m.default;
-        if (alive) setData(m.default);
+      .then((loaded) => {
+        cache[kind] = loaded;
+        if (alive) setData(loaded);
       })
       .catch((err) => console.error('Failed to load Korean text:', err));
     return () => { alive = false; };
