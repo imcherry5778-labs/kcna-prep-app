@@ -223,16 +223,16 @@ export default function Dashboard({ progress, days, onReset, user, onReviewRun }
         <Card>
           <ol style={{ fontSize: 14, lineHeight: 1.7, color: T.text, paddingLeft: 18, margin: 0 }}>
             <li style={{ marginBottom: 10 }}>
-              <strong style={{ color: T.primary }}>Days {days} to {Math.max(1, days - 1)}:</strong> Run the full deck of 410 questions.
+              <strong style={{ color: T.primary }}>Days {days} to {Math.max(1, days - 1)}:</strong> Run the full deck of {QUESTIONS.length} questions.
               Don't grind — read explanations carefully. Note which domains fall below 75%.
             </li>
             <li style={{ marginBottom: 10 }}>
-              <strong style={{ color: T.primary }}>Midweek:</strong> Flashcard sweep. Focus on Kubernetes Fundamentals (46% of exam)
+              <strong style={{ color: T.primary }}>Midweek:</strong> Flashcard sweep. Focus on Kubernetes Fundamentals ({DOMAINS.k8s.share} of exam)
               and the CNCF Landscape — that grid of "which project does what" is where most people lose points.
             </li>
             <li style={{ marginBottom: 10 }}>
               <strong style={{ color: T.primary }}>Day -2:</strong> Re-do weak domains. Use "Only previously wrong" to burn down
-              your mistakes. Observability + Delivery (16% combined) are high-yield because the concepts are small.
+              your mistakes. Delivery ({DOMAINS.del.share} of exam) is high-yield because the concepts are small.
             </li>
             <li style={{ marginBottom: 10 }}>
               <strong style={{ color: T.primary }}>Day before:</strong> Light review only. No cramming. Review the Landscape grid

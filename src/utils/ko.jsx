@@ -7,7 +7,8 @@ import { splitNotes } from './notes';
 // optional line shown underneath it, one question or concept at a time.
 //
 // Translations live in src/data/ko/ keyed by the same ids (or, for the cram
-// sheet, the same headings) as the English data, and are loaded on demand so they never slow down the first paint.
+// sheet, the same headings) as the English data, and are loaded on demand so
+// they never slow down the first paint.
 // `npm run check:ko` verifies they still match the English.
 
 const LOADERS = {

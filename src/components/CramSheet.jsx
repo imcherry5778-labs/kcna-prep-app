@@ -168,7 +168,7 @@ const NotesBlock = memo(function NotesBlock({ block }) {
         {heading && <Markdown>{heading}</Markdown>}
         {ko?.body && <KoButton show={koView.show} onToggle={koView.toggle} />}
       </div>
-      <div lang={koView.show ? 'ko' : 'en'} style={koView.show ? { wordBreak: 'keep-all', overflowWrap: 'anywhere' } : undefined}>
+      <div lang={koView.show ? 'ko' : 'en'} style={{ wordBreak: koView.show ? 'keep-all' : 'normal', overflowWrap: 'break-word' }}>
         <Markdown>{koView.show ? ko.body : block.body}</Markdown>
       </div>
       {block.rule && <hr style={{ border: 'none', borderTop: `1px solid ${T.border}`, margin: '28px 0' }} />}

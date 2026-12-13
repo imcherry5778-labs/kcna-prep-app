@@ -2,7 +2,7 @@
   "name": "kcna-prep-app",
   "private": true,
   "version": "1.0.0",
-  "description": "A personal study tool for the Kubernetes and Cloud Native Associate (KCNA) exam — 410 practice questions, 83 flashcards, and a CNCF landscape reference.",
+  "description": "A personal study tool for the Kubernetes and Cloud Native Associate (KCNA) exam — practice questions, timed practice exams, concept deep-dives, flashcards and a CNCF landscape reference, with Korean translations on demand.",
   "type": "module",
   "scripts": {
     "dev": "vite",

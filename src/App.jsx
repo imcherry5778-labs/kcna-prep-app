@@ -320,7 +320,7 @@ export default function App() {
           textTransform: 'uppercase',
         }}
       >
-        {QUESTIONS.length} questions · {FLASHCARDS.length} cards · weighted to real exam distribution · Good luck.
+        {QUESTIONS.length} questions · {FLASHCARDS.length} cards · practice exams weighted like the real one · Good luck.
       </div>
 
       <SyncPanel

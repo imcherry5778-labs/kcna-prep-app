@@ -1,6 +1,6 @@
 # KCNA Prep · Field Guide
 
-A study tool for the **Kubernetes and Cloud Native Associate (KCNA)** exam — 463 practice questions, 83 flashcards, 20 concept deep-dives, timed exam simulations, and a CNCF landscape reference.
+A study tool for the **Kubernetes and Cloud Native Associate (KCNA)** exam — 463 practice questions, 131 flashcards, 36 concept deep-dives, a cram sheet, timed exam simulations, and a CNCF landscape reference.
 
 **Live demo:** https://fmanimashaun.github.io/kcna-prep-app/
 
@@ -10,12 +10,14 @@ A study tool for the **Kubernetes and Cloud Native Associate (KCNA)** exam — 4
 
 ## Features
 
-- **463 practice questions** with detailed explanations, partitioned across 8 exam-style sets (7 × 60 + 1 × 43).
+- **463 practice questions** with detailed explanations, split into 5 practice exams of 60 questions mixed by the current exam weights (44 / 28 / 16 / 12%), plus 6 review sets with the rest.
 - **Timed exam mode** — 60 questions, 90-minute countdown, question navigator with in-exam flagging, review-answers screen.
 - **Free practice mode** — filter by domain, source, only-unanswered, only-previously-wrong; shuffle the deck; instant feedback.
-- **20 concept deep-dives** in the Revise tab — each with summary, key points, common traps, and related terms. Write your own notes alongside the curated set.
+- **36 concept deep-dives** in the Revise tab — each with summary, key points, common traps, and related terms. Write your own notes alongside the curated set.
 - **"Learn more" panel** below every explanation — surfaces 1–2 concepts from the same domain (keyword-matched to the question) as collapsible inline cards.
-- **83 flashcards** with three-tier spaced review (Again / Learning / Known).
+- **131 flashcards** with three-tier spaced review (Again / Learning / Known).
+- **Cram sheet** — the whole syllabus on one page, for the last days before the exam.
+- **Korean on demand** — everything is in English by default, like the exam. A button (or the `K` key) shows the Korean translation of one question, concept, flashcard or cram sheet section. It is hidden during timed exams.
 - **CNCF landscape reference** organized by category for fast recall.
 - **Live dashboard** — questions attempted, overall accuracy, data-driven "weak areas" (your 3 lowest-accuracy domains), exam-run history, days-until-exam countdown, recent answers list.
 - **Per-user progress tracking** — multiple people can share the same browser without mixing results. Each user picks their own exam date when they sign in.
@@ -36,6 +38,7 @@ A study tool for the **Kubernetes and Cloud Native Associate (KCNA)** exam — 4
    - **Practice** — two modes: *Exam sets (timed)* for dress rehearsal, *Free practice (untimed)* for grinding specific domains. Each answered question shows an explanation, a "Learn more" panel, and a flag button.
    - **Revise** — read concept deep-dives and add your own notes.
    - **Flashcards** — quick recall, three-tier review.
+   - **Cram sheet** — condensed notes with a table of contents.
    - **Landscape** — CNCF project reference grid.
 5. **Found a wrong answer key or shaky question?** Hit the flag button on the question, write a one-line reason, save. It shows up on your dashboard. From there, **Open GitHub issue** pre-fills an issue against the fork's repo with the question id, your reason, and the current options/explanation — no token required, just paste-and-submit.
 6. (Optional) Click the **cloud icon** in the header to enable cross-device sync — see [Cross-device sync](#cross-device-sync) below.
@@ -254,16 +257,19 @@ VITE_ISSUES_REPO=your-username/your-repo npm run dev
 kcna-prep-app/
 ├── .github/workflows/deploy.yml      # GH Pages build + deploy on push to main
 ├── scripts/
-│   └── generate-exam-sets.js         # Partitions questions.json into 8 exam sets
+│   ├── check-ko.js                   # Checks the Korean text against the English
+│   └── generate-exam-sets.js         # Splits questions.json into practice exams and review sets
 ├── src/
 │   ├── main.jsx                      # React entry
 │   ├── App.jsx                       # Top-level state, routing, sync orchestration
 │   ├── index.css                     # Fonts, theme variables, animations
 │   ├── data/
 │   │   ├── questions.json            # 463 practice questions
-│   │   ├── exam-sets.json            # Generated: 8 stable exam sets (7×60 + 1×43)
-│   │   ├── flashcards.json           # 83 flashcards
-│   │   ├── concepts.json             # 20 curated concept deep-dives
+│   │   ├── exam-sets.json            # Generated: 5 practice exams + 6 review sets
+│   │   ├── flashcards.json           # 131 flashcards
+│   │   ├── concepts.json             # 36 curated concept deep-dives
+│   │   ├── study-notes.md            # Cram sheet
+│   │   ├── ko/                       # Korean translations, same ids / headings
 │   │   ├── landscape.json            # CNCF landscape reference
 │   │   └── config.json               # Domains, weights, sources, pass mark
 │   ├── components/
@@ -276,6 +282,7 @@ kcna-prep-app/
 │   │   ├── Revise.jsx                # Concept deep-dives + user notes
 │   │   ├── RelatedConcepts.jsx       # "Learn more" panel after explanations
 │   │   ├── Flashcards.jsx            # Three-tier flashcard review
+│   │   ├── CramSheet.jsx             # Cram sheet, one block per heading
 │   │   ├── Landscape.jsx             # CNCF project grid
 │   │   ├── FlagButton.jsx            # Per-question flag UI (reason capture)
 │   │   ├── QuestionReviewModal.jsx   # Re-open any past answer for review
@@ -285,11 +292,24 @@ kcna-prep-app/
 │   └── utils/
 │       ├── storage.js                # Per-user localStorage schema
 │       ├── sync.js                   # Gist API client + sync config
+│       ├── ko.jsx                    # Korean toggle: loading, button, K shortcut
+│       ├── notes.js                  # Splits the cram sheet by heading
 │       ├── conceptRender.jsx         # Shared markdown + concept matching
 │       ├── helpers.js                # Date math (daysUntilExam), shuffling
 │       └── theme.js                  # Color tokens, font stacks
 └── vite.config.js                    # Uses VITE_BASE env for subpath hosting
 ```
+
+### Updating the Korean text
+
+Translations live in `src/data/ko/` and store a hash of the English they were made from.
+
+```bash
+npm run check:ko              # lists missing, outdated or mismatched translations
+npm run check:ko -- --stamp   # after updating the Korean, records the current English
+```
+
+After adding or removing questions, also run `node scripts/generate-exam-sets.js`.
 
 ---
 

@@ -1,6 +1,8 @@
-// Deterministically partition src/data/questions.json into 7 exam sets.
-// - Sets 1-6: 60 questions each, distributed proportionally across domains.
-// - Set 7: remaining 50 questions.
+// Deterministically split src/data/questions.json into exam sets.
+// - Practice exams: 60 questions each, mixed by the current KCNA domain weights.
+//   As many as the question bank supports at that mix.
+// - Review sets: everything left over, grouped by domain. These are not weighted
+//   like the exam, so their scores don't predict an exam score.
 // - Each question appears in exactly one set.
 // Run: node scripts/generate-exam-sets.js
 
@@ -36,78 +38,70 @@ function shuffle(arr, rng) {
   return a;
 }
 
-const SEED = 20260429; // exam date, just a stable number
-const FULL_SET_SIZE = 60;
-// Build as many full 60-question sets as the pool supports, plus one
-// trailing set for the remainder. This keeps sets roughly exam-sized
-// as the question bank grows.
-const FULL_SETS = Math.floor(questions.length / FULL_SET_SIZE);
-const SET_COUNT = FULL_SETS + (questions.length % FULL_SET_SIZE === 0 ? 0 : 1);
+const SEED = 20260429; // just a stable number
 
-// Group by domain
-const byDomain = {};
-for (const q of questions) {
-  (byDomain[q.d] ||= []).push(q);
-}
+// Questions per exam: 44 / 28 / 16 / 12 % of 60. Architecture and Observability
+// are one 12% domain on the exam, so they share 7 questions and alternate 4/3.
+const EXAM_SIZE = 60;
+const examMix = (n) => ({
+  k8s: 26,
+  orch: 17,
+  del: 10,
+  arch: n % 2 ? 4 : 3,
+  obs: n % 2 ? 3 : 4,
+});
+
+const REVIEW_MAX = 40; // split leftovers of one domain into sets no larger than this
+const REVIEW_MIN = 20; // domains with fewer leftovers are merged into one mixed set
+const DOMAIN_NAMES = {
+  k8s: 'Fundamentals',
+  orch: 'Orchestration',
+  del: 'Delivery',
+  arch: 'Architecture',
+  obs: 'Observability',
+};
 
 const rng = seededRng(SEED);
-// Shuffle each domain once, reproducibly
-for (const d of Object.keys(byDomain)) {
-  byDomain[d] = shuffle(byDomain[d], rng);
-}
 
-// Proportional allocation for a 60-question set
-const total = questions.length;
-const perSetAlloc = {};
-let allocated = 0;
-const domains = Object.keys(byDomain);
-for (const d of domains) {
-  perSetAlloc[d] = Math.round((byDomain[d].length / total) * FULL_SET_SIZE);
-  allocated += perSetAlloc[d];
+// One shuffled queue per domain; sets take questions off the front.
+const queue = Object.fromEntries(Object.keys(DOMAIN_NAMES).map(d => [d, []]));
+for (const q of questions) {
+  if (!queue[q.d]) throw new Error(`${q.id}: unknown domain "${q.d}"`);
+  queue[q.d].push(q.id);
 }
-// Fix rounding drift so allocation sums to exactly 60
-while (allocated !== FULL_SET_SIZE) {
-  const diff = FULL_SET_SIZE - allocated;
-  // Adjust the largest-pool domain by 1
-  const target = domains.reduce((a, b) => (byDomain[a].length > byDomain[b].length ? a : b));
-  perSetAlloc[target] += diff > 0 ? 1 : -1;
-  allocated += diff > 0 ? 1 : -1;
-}
+for (const d of Object.keys(queue)) queue[d] = shuffle(queue[d], rng);
 
-// Build sets 1-6 by draining the shuffled per-domain queues
 const sets = [];
-const cursors = Object.fromEntries(domains.map(d => [d, 0]));
+const addSet = (id, name, kind, ids) => {
+  // Shuffle the set itself so domains are interleaved, not grouped.
+  const questionIds = shuffle(ids, rng);
+  sets.push({ id, name, kind, size: questionIds.length, questionIds });
+};
 
-for (let s = 0; s < FULL_SETS; s++) {
-  const ids = [];
-  for (const d of domains) {
-    const take = perSetAlloc[d];
-    const chunk = byDomain[d].slice(cursors[d], cursors[d] + take);
-    cursors[d] += take;
-    ids.push(...chunk.map(q => q.id));
+// Practice exams, until some domain can't fill its share.
+for (let n = 1; ; n++) {
+  const mix = Object.entries(examMix(n));
+  if (mix.some(([d, take]) => queue[d].length < take)) break;
+  const ids = mix.flatMap(([d, take]) => queue[d].splice(0, take));
+  if (ids.length !== EXAM_SIZE) throw new Error(`Exam ${n} has ${ids.length} questions`);
+  addSet(`exam-${n}`, `Practice Exam ${n}`, 'exam', ids);
+}
+
+// Review sets from what is left.
+const mixed = [];
+for (const [d, rest] of Object.entries(queue)) {
+  if (rest.length < REVIEW_MIN) {
+    mixed.push(...rest);
+    continue;
   }
-  // Shuffle the set itself so domains are interleaved, not grouped
-  const shuffled = shuffle(ids, rng);
-  sets.push({
-    id: `set-${s + 1}`,
-    name: `Exam Set ${s + 1}`,
-    size: shuffled.length,
-    questionIds: shuffled,
-  });
+  const parts = Math.ceil(rest.length / REVIEW_MAX);
+  for (let i = 0; i < parts; i++) {
+    const ids = rest.filter((_, j) => j % parts === i);
+    const suffix = parts > 1 ? ` ${i + 1}` : '';
+    addSet(`review-${d}${parts > 1 ? `-${i + 1}` : ''}`, `${DOMAIN_NAMES[d]} Review${suffix}`, 'review', ids);
+  }
 }
-
-// Set 7: everything remaining
-const remainingIds = [];
-for (const d of domains) {
-  remainingIds.push(...byDomain[d].slice(cursors[d]).map(q => q.id));
-}
-const finalSet = shuffle(remainingIds, rng);
-sets.push({
-  id: `set-${SET_COUNT}`,
-  name: `Exam Set ${SET_COUNT}`,
-  size: finalSet.length,
-  questionIds: finalSet,
-});
+if (mixed.length) addSet('review-mixed', 'Mixed Review', 'review', mixed);
 
 // Sanity checks
 const allIds = sets.flatMap(s => s.questionIds);
@@ -131,4 +125,4 @@ fs.writeFileSync(
 );
 
 console.log(`Wrote ${sets.length} sets:`);
-for (const s of sets) console.log(`  ${s.name} — ${s.size} questions`);
+for (const s of sets) console.log(`  ${s.id}: ${s.name} — ${s.size} questions`);

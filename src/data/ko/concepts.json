@@ -593,5 +593,61 @@
       "**Tekton은 GitOps가 아니다.** Kubernetes 네이티브 CI 파이프라인 프레임워크다. 파이프라인과 태스크가 CRD이고, 태스크마다 Pod로 실행된다. Tekton은 빌드하고 테스트할 뿐, Git을 보고 클러스터 상태를 조정하지 않는다.",
       "**Kubernetes 자체는 IaC로 프로비저닝하고**, 앱은 그 위에서 CI/CD나 GitOps로 실행한다. '클러스터'와 '클러스터 안에서 실행되는 것'을 혼동하지 말자."
     ]
+  },
+  "c034": {
+    "h": "33dc711a",
+    "summary": "`kubectl get pods`의 `STATUS` 열은 어느 단계에서 실패했는지 알려 준다. 스케줄링, 이미지 pull, 애플리케이션 자체 중 하나다. 각 상태가 가리키는 단계를 익혀 두면 답은 대개 따라온다.",
+    "points": [
+      "진행 순서: 스케줄러가 노드를 고른다 → kubelet이 이미지를 pull한다 → 볼륨을 마운트하고 설정을 주입한다 → 컨테이너를 시작한다 → 프로브가 동작한다. 한 단계에서 막힌 Pod는 다음 단계로 넘어가지 못한다.",
+      "**`Pending`**, 노드가 배정되지 않음: 스케줄러가 Pod를 배치할 수 없다. 흔한 원인은 요청량(requests)만큼 남은 CPU나 메모리가 없음, 톨러레이션이 없는 taint, 맞는 노드가 없는 node selector나 affinity 규칙, 바인딩되지 않은 PVC다. 이벤트는 `FailedScheduling`이다.",
+      "**`ImagePullBackOff`** / **`ErrImagePull`**: Pod는 노드에 배정됐지만 이미지를 pull할 수 없다. 흔한 원인은 잘못된 이미지 이름이나 태그, `imagePullSecrets` 없이 쓴 비공개 레지스트리다.",
+      "**`CreateContainerConfigError`**: 이미지는 있지만 참조한 `ConfigMap`, `Secret` 또는 그 안의 키가 없다.",
+      "**`CrashLoopBackOff`**: 컨테이너가 시작했다가 종료되고 다시 시작되기를 반복한다. 흔한 원인은 애플리케이션 오류, 잘못된 설정, 부족한 메모리, liveness나 startup 프로브 실패다. 재시작 간격은 10s, 20s, 40s …로 늘어나 최대 5분이 된다.",
+      "**`OOMKilled`**(종료 코드 137): 컨테이너가 메모리 limit보다 많은 메모리를 썼다.",
+      "**`Running`인데 `READY 0/1`**: 프로세스는 떠 있지만 readiness 프로브가 실패해서 Service가 트래픽을 보내지 않는다."
+    ],
+    "traps": [
+      "`CrashLoopBackOff`는 Pod의 phase가 아니다. phase는 `Pending`, `Running`, `Succeeded`, `Failed`, `Unknown`이고, `kubectl`은 컨테이너가 대기 중인 이유를 같은 `STATUS` 열에 보여 준다.",
+      "`ImagePullBackOff`는 스케줄링 문제가 아니다. 노드는 이미 정해졌으므로 노드를 늘려도 소용없다. `CrashLoopBackOff`는 이미지 pull 문제가 아니다. 이미지를 pull했고 컨테이너가 실제로 시작됐다.",
+      "**liveness** 프로브가 실패하면 컨테이너가 재시작되고, **readiness** 프로브가 실패하면 Pod가 Service 트래픽에서 빠지기만 한다.",
+      "CPU를 많이 쓰면 limit에서 속도가 제한(throttling)될 뿐이다. 컨테이너가 강제 종료되는 것은 **메모리** limit을 넘었을 때뿐이다."
+    ]
+  },
+  "c035": {
+    "h": "0477b4f8",
+    "summary": "바깥에서 안으로 좁혀 간다: `kubectl get` → `describe` → `logs` → `exec` 또는 `debug`. 시험에서는 증상을 주고 **가장 먼저** 쓸 명령을 묻는 문제가 자주 나온다.",
+    "points": [
+      "`kubectl get pods -o wide`: 상태, 재시작 횟수, 노드, Pod IP를 본다. 여기서 시작한다.",
+      "`kubectl describe pod <pod>`: 컨테이너 상태, 마지막 종료 이유, 맨 아래의 최근 **Events**를 본다. `Pending`, `ImagePullBackOff`, `CreateContainerConfigError`처럼 컨테이너가 아예 시작하지 못했을 때 맞는 선택이다.",
+      "`kubectl logs <pod>`: 애플리케이션이 출력한 내용을 본다. 컨테이너가 여러 개인 Pod라면 `-c <container>`를, 크래시가 난 이전 인스턴스를 보려면 `--previous`를 붙인다.",
+      "`kubectl get events --sort-by=.metadata.creationTimestamp`: 네임스페이스 전체의 최근 이벤트를 본다. 이벤트는 기본으로 1시간 동안만 보관된다.",
+      "`kubectl exec -it <pod> -- sh`: 실행 중인 컨테이너 안에서 명령을 실행한다. 이미지에 셸이 있어야 한다.",
+      "`kubectl debug`: 실행 중인 Pod에 필요한 도구가 든 임시 컨테이너(ephemeral container)를 추가한다. distroless 이미지처럼 `exec`로 부족할 때 쓴다. 노드에 디버그용 Pod를 띄울 수도 있다.",
+      "`kubectl top pod` / `kubectl top node`: 현재 CPU와 메모리 사용량을 본다. metrics-server가 필요하다."
+    ],
+    "traps": [
+      "`Pending`인 Pod에는 `kubectl logs`가 쓸모없다. 아직 실행된 컨테이너가 없기 때문이다. `describe`를 쓴다.",
+      "크래시가 난 뒤 그냥 `kubectl logs`를 쓰면 실패한 인스턴스가 아니라 새로 뜬 인스턴스가 보일 수 있다. `--previous`를 쓴다.",
+      "이미 종료된 컨테이너나 셸이 없는 이미지에서는 `kubectl exec`로 셸을 열 수 없다.",
+      "`describe`는 이벤트를, `logs`는 애플리케이션의 stdout과 stderr를 보여 준다. `kubectl get pod -o yaml`은 전체 spec과 status를 보여 주지만 이벤트는 나오지 않는다."
+    ]
+  },
+  "c036": {
+    "h": "a09d172d",
+    "summary": "Service는 셀렉터와 포트를 묶은 것일 뿐이다. Pod는 `Running`인데 Service가 응답하지 않으면 네트워크를 의심하기 전에 셀렉터, readiness, 포트를 확인한다.",
+    "points": [
+      "**엔드포인트가 있는가?** `kubectl get endpointslices -l kubernetes.io/service-name=<service>`로 확인한다. 목록이 예상한 Pod와 일치해야 한다.",
+      "**엔드포인트가 없다** → Service의 `selector`가 Pod 레이블과 맞지 않는다. 같은 네임스페이스에서 `kubectl get pods --show-labels`와 비교한다.",
+      "**엔드포인트는 있지만 준비되지 않았다(not ready)** → readiness 프로브가 실패하고 있다. Pod는 `READY 0/1`로 보인다.",
+      "**엔드포인트는 준비됐는데 연결이 안 된다** → `targetPort`가 애플리케이션이 실제로 수신하는 포트인지 확인한다. `port`는 Service 자신의 포트다.",
+      "**이름을 찾지 못한다** → DNS 문제다. 다른 네임스페이스에서는 `<service>.<namespace>`를 쓴다. 그다음 `kube-system`의 CoreDNS Pod가 정상인지 확인한다.",
+      "**연결이 시간 초과된다** → CNI 플러그인이 정책을 적용한다면 `NetworkPolicy`가 막고 있을 수 있다.",
+      "`kubectl port-forward pod/<pod> 8080:80`은 Service를 거치지 않고 Pod로 연결한다. 이것이 되면 애플리케이션은 정상이고 문제는 Service에 있다."
+    ],
+    "traps": [
+      "셀렉터가 틀린 Service도 오류 없이 만들어진다. 엔드포인트가 없을 뿐이다.",
+      "Pod spec의 `containerPort`는 정보용이다. 빼도 포트가 닫히지 않고, 적어도 포트가 열리지 않는다. 중요한 것은 프로세스가 실제로 수신하는 포트다.",
+      "짧은 Service 이름은 같은 네임스페이스 안에서만 찾을 수 있다."
+    ]
   }
 }

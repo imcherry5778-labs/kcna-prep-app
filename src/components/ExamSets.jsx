@@ -13,7 +13,13 @@ import EXAM_SETS from '../data/exam-sets.json';
 
 const DOMAINS = config.domains;
 const PASS_MARK = config.passMark;
-const EXAM_DURATION_MS = config.examDurationMinutes * 60 * 1000;
+const PRACTICE_EXAMS = EXAM_SETS.sets.filter(s => s.kind === 'exam');
+const REVIEW_SETS = EXAM_SETS.sets.filter(s => s.kind === 'review');
+
+// Shorter sets get the same time per question as the real exam.
+function durationMinutes(questionCount) {
+  return Math.ceil(questionCount * config.examDurationMinutes / config.examQuestionCount);
+}
 
 const QUESTION_BY_ID = Object.fromEntries(QUESTIONS.map(q => [q.id, q]));
 
@@ -33,6 +39,25 @@ function formatShortDate(ts) {
 }
 
 // ---------- Picker ----------
+function examMixNote() {
+  const count = {};
+  for (const id of PRACTICE_EXAMS[0].questionIds) {
+    const d = QUESTION_BY_ID[id].d;
+    count[d] = (count[d] || 0) + 1;
+  }
+  return `Each one: ${count.k8s} Fundamentals, ${count.orch} Orchestration, ${count.del} Delivery, ` +
+    `${count.arch + count.obs} Architecture + Observability.`;
+}
+
+function SetGroup({ title, note }) {
+  return (
+    <div style={{ margin: '28px 0 12px' }}>
+      <div style={{ fontFamily: fontHead, fontSize: 18, fontWeight: 600, marginBottom: 2 }}>{title}</div>
+      <div style={{ fontSize: 13, color: T.textMuted, lineHeight: 1.55 }}>{note}</div>
+    </div>
+  );
+}
+
 function SetPicker({ onStart, runs }) {
   const bestBySet = useMemo(() => {
     const best = {};
@@ -45,6 +70,57 @@ function SetPicker({ onStart, runs }) {
     return best;
   }, [runs]);
 
+  const renderSet = (set) => {
+    const best = bestBySet[set.id];
+    return (
+      <Card key={set.id} style={{ padding: 18 }}>
+        <div className="flex items-center justify-between mb-3">
+          <div style={{
+            fontFamily: fontMono, fontSize: 11, color: T.textDim,
+            letterSpacing: '0.2em', textTransform: 'uppercase',
+          }}>
+            {set.id}
+          </div>
+          {best && (
+            <div style={{
+              fontFamily: fontMono, fontSize: 11, fontWeight: 600,
+              color: best.pct >= PASS_MARK ? T.correct : best.pct >= 50 ? T.accent : T.wrong,
+            }}>
+              BEST {best.pct}%
+            </div>
+          )}
+        </div>
+        <div style={{ fontFamily: fontHead, fontSize: 20, fontWeight: 500, marginBottom: 4 }}>
+          {set.name}
+        </div>
+        <div style={{ fontSize: 12, color: T.textDim, fontFamily: fontMono, marginBottom: 16 }}>
+          {set.size} questions · {durationMinutes(set.size)} min
+        </div>
+        <button
+          onClick={() => onStart(set.id)}
+          style={{
+            width: '100%',
+            padding: '10px 14px',
+            background: T.primary,
+            color: T.bg,
+            border: 'none',
+            borderRadius: 2,
+            cursor: 'pointer',
+            fontFamily: fontBody,
+            fontSize: 13,
+            fontWeight: 600,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: 8,
+          }}
+        >
+          <Play size={13} /> {best ? 'Retake' : 'Start'}
+        </button>
+      </Card>
+    );
+  };
+
   return (
     <div>
       <Card style={{ padding: 20, marginBottom: 20, background: T.bgRaised }}>
@@ -55,65 +131,25 @@ function SetPicker({ onStart, runs }) {
               Timed exam simulation
             </div>
             <div style={{ fontSize: 13, color: T.textMuted, lineHeight: 1.55 }}>
-              Each set mirrors the real KCNA format: {config.examQuestionCount} questions, {config.examDurationMinutes} minutes,
-              no feedback until you submit. The 410 questions are partitioned across 7 sets — retake the same set any time
-              to compare scores. Shuffle is on by default.
+              Each practice exam mirrors the real KCNA format: {config.examQuestionCount} questions, {config.examDurationMinutes} minutes,
+              mixed by the current domain weights, no feedback until you submit. The other questions are in the review
+              sets below. Every question is in exactly one set — retake a set any time to compare scores.
             </div>
           </div>
         </div>
       </Card>
 
+      <SetGroup title="Practice exams" note={examMixNote()} />
       <div className="grid gap-3" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))' }}>
-        {EXAM_SETS.sets.map(set => {
-          const best = bestBySet[set.id];
-          return (
-            <Card key={set.id} style={{ padding: 18 }}>
-              <div className="flex items-center justify-between mb-3">
-                <div style={{
-                  fontFamily: fontMono, fontSize: 11, color: T.textDim,
-                  letterSpacing: '0.2em', textTransform: 'uppercase',
-                }}>
-                  {set.id}
-                </div>
-                {best && (
-                  <div style={{
-                    fontFamily: fontMono, fontSize: 11, fontWeight: 600,
-                    color: best.pct >= PASS_MARK ? T.correct : best.pct >= 50 ? T.accent : T.wrong,
-                  }}>
-                    BEST {best.pct}%
-                  </div>
-                )}
-              </div>
-              <div style={{ fontFamily: fontHead, fontSize: 20, fontWeight: 500, marginBottom: 4 }}>
-                {set.name}
-              </div>
-              <div style={{ fontSize: 12, color: T.textDim, fontFamily: fontMono, marginBottom: 16 }}>
-                {set.size} questions · {config.examDurationMinutes} min
-              </div>
-              <button
-                onClick={() => onStart(set.id)}
-                style={{
-                  width: '100%',
-                  padding: '10px 14px',
-                  background: T.primary,
-                  color: T.bg,
-                  border: 'none',
-                  borderRadius: 2,
-                  cursor: 'pointer',
-                  fontFamily: fontBody,
-                  fontSize: 13,
-                  fontWeight: 600,
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: 8,
-                }}
-              >
-                <Play size={13} /> {best ? 'Retake' : 'Start'}
-              </button>
-            </Card>
-          );
-        })}
+        {PRACTICE_EXAMS.map(renderSet)}
+      </div>
+
+      <SetGroup
+        title="Review sets"
+        note="Questions left over after the practice exams, by domain. Not weighted like the exam, so don't read a score here as an exam score."
+      />
+      <div className="grid gap-3" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))' }}>
+        {REVIEW_SETS.map(renderSet)}
       </div>
     </div>
   );
@@ -122,14 +158,15 @@ function SetPicker({ onStart, runs }) {
 // ---------- Active exam ----------
 function ActiveExam({ set, questions, onFinish, onAbort }) {
   const startedAtRef = useRef(Date.now());
-  const endsAt = startedAtRef.current + EXAM_DURATION_MS;
+  const durationMs = durationMinutes(questions.length) * 60 * 1000;
+  const endsAt = startedAtRef.current + durationMs;
 
   const [answers, setAnswers] = useState({});
   // Fixed for the whole exam so options don't move when navigating back.
   const [orders] = useState(() => Object.fromEntries(questions.map(q => [q.id, optionOrder(q)])));
   const [flagged, setFlagged] = useState({});
   const [idx, setIdx] = useState(0);
-  const [remaining, setRemaining] = useState(EXAM_DURATION_MS);
+  const [remaining, setRemaining] = useState(durationMs);
   const [showSubmitConfirm, setShowSubmitConfirm] = useState(false);
   const autoSubmittedRef = useRef(false);
 
@@ -152,7 +189,6 @@ function ActiveExam({ set, questions, onFinish, onAbort }) {
 
   const finish = () => {
     const finishedAt = Date.now();
-    const durationMs = finishedAt - startedAtRef.current;
 
     let score = 0;
     const byDomain = {};
@@ -174,7 +210,7 @@ function ActiveExam({ set, questions, onFinish, onAbort }) {
       setName: set.name,
       startedAt: startedAtRef.current,
       finishedAt,
-      durationMs,
+      durationMs: finishedAt - startedAtRef.current,
       score,
       total: questions.length,
       byDomain,
@@ -765,10 +801,10 @@ export default function ExamSets({
   useEffect(() => {
     if (!pendingReviewRun) return;
     const set = EXAM_SETS.sets.find(s => s.id === pendingReviewRun.setId);
-    // Recreate the question list. We use the set's stored question IDs in their
-    // canonical order — questions present at the time of the run but later
-    // removed will simply be missing; the run's `answers` map handles that case.
-    const ids = set ? set.questionIds : Object.keys(pendingReviewRun.answers || {});
+    // Use the questions recorded in the run, not the set's current list: sets are
+    // regenerated when the question bank changes. Questions removed since then
+    // will simply be missing.
+    const ids = Object.keys(pendingReviewRun.answers || {});
     const qs = ids.map(id => QUESTION_BY_ID[id]).filter(Boolean);
     setActiveSet(set || { id: pendingReviewRun.setId, name: pendingReviewRun.setName, size: ids.length, questionIds: ids });
     setActiveQuestions(qs);

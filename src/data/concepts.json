@@ -885,5 +885,89 @@
       "Argo CD",
       "Flux"
     ]
+  },
+  {
+    "id": "c034",
+    "title": "Troubleshooting: reading a Pod's STATUS",
+    "d": "orch",
+    "summary": "The `STATUS` column of `kubectl get pods` tells you which stage failed: scheduling, image pull, or the application itself. Learn the stage each status points to and the answer usually follows.",
+    "points": [
+      "Order of events: the scheduler picks a node → the kubelet pulls the image → mounts volumes and injects config → starts the container → probes run. A Pod stuck at one stage never reaches the next.",
+      "**`Pending`**, no node assigned — the scheduler can't place the Pod. Typical causes: not enough unreserved CPU or memory for its requests, an untolerated taint, a node selector or affinity rule that matches no node, an unbound PVC. The event is `FailedScheduling`.",
+      "**`ImagePullBackOff`** / **`ErrImagePull`** — the Pod is on a node, but the image can't be pulled. Typical causes: wrong image name or tag, or a private registry without `imagePullSecrets`.",
+      "**`CreateContainerConfigError`** — the image is there, but a referenced `ConfigMap`, `Secret` or key doesn't exist.",
+      "**`CrashLoopBackOff`** — the container starts, exits, and is restarted again and again. Typical causes: an application error, bad configuration, too little memory, a failing liveness or startup probe. Restarts wait 10s, 20s, 40s … up to 5 minutes.",
+      "**`OOMKilled`** (exit code 137) — the container used more memory than its limit.",
+      "**`Running` but `READY 0/1`** — the process is up but the readiness probe fails, so Services send it no traffic."
+    ],
+    "traps": [
+      "`CrashLoopBackOff` is not a Pod phase. The phases are `Pending`, `Running`, `Succeeded`, `Failed` and `Unknown`; `kubectl` shows the container's waiting reason in the same `STATUS` column.",
+      "`ImagePullBackOff` is not a scheduling problem. A node has already been chosen, so adding nodes does not help. `CrashLoopBackOff` is not an image pull problem: the image was pulled and the container did start.",
+      "A failing **liveness** probe restarts the container; a failing **readiness** probe only takes the Pod out of Service traffic.",
+      "High CPU use is throttled at the limit. Only going over the **memory** limit gets a container killed."
+    ],
+    "related": [
+      "CrashLoopBackOff",
+      "ImagePullBackOff",
+      "Pending",
+      "OOMKilled",
+      "probes",
+      "resource requests"
+    ]
+  },
+  {
+    "id": "c035",
+    "title": "Troubleshooting: which kubectl command next?",
+    "d": "orch",
+    "summary": "Work from the outside in: `kubectl get` → `describe` → `logs` → `exec` or `debug`. Exam questions often describe a symptom and ask for the best **first** command.",
+    "points": [
+      "`kubectl get pods -o wide` — status, restart count, node and Pod IP. Start here.",
+      "`kubectl describe pod <pod>` — container states, last exit reason, and recent **Events** at the bottom. The right choice when the container never started: `Pending`, `ImagePullBackOff`, `CreateContainerConfigError`.",
+      "`kubectl logs <pod>` — what the application printed. Add `-c <container>` for a multi-container Pod and `--previous` for the instance that crashed.",
+      "`kubectl get events --sort-by=.metadata.creationTimestamp` — recent events across the namespace. Events are kept for 1 hour by default.",
+      "`kubectl exec -it <pod> -- sh` — run a command inside a running container. Needs a shell in the image.",
+      "`kubectl debug` — add an ephemeral container with your tools to a running Pod. Use it when `exec` isn't enough, for example with distroless images. It can also start a debug Pod on a node.",
+      "`kubectl top pod` / `kubectl top node` — current CPU and memory use. Needs metrics-server."
+    ],
+    "traps": [
+      "`kubectl logs` shows nothing useful for a Pod that is `Pending`: no container has run yet. Use `describe`.",
+      "After a crash, plain `kubectl logs` can show the new instance, not the one that failed. Use `--previous`.",
+      "`kubectl exec` can't open a shell in a container that has exited or in an image without one.",
+      "`describe` shows events; `logs` shows the application's stdout and stderr. `kubectl get pod -o yaml` shows the full spec and status but no events."
+    ],
+    "related": [
+      "kubectl describe",
+      "kubectl logs",
+      "Events",
+      "ephemeral container",
+      "metrics-server"
+    ]
+  },
+  {
+    "id": "c036",
+    "title": "Troubleshooting: the Service gets no response",
+    "d": "orch",
+    "summary": "A Service is only a selector plus ports. When Pods are `Running` but the Service doesn't answer, check the selector, readiness and ports before blaming the network.",
+    "points": [
+      "**Are there endpoints?** `kubectl get endpointslices -l kubernetes.io/service-name=<service>`. The list should match the Pods you expect.",
+      "**No endpoints** → the Service's `selector` doesn't match the Pod labels. Compare with `kubectl get pods --show-labels`, in the same namespace.",
+      "**Endpoints exist but aren't ready** → the readiness probe is failing. The Pod shows `READY 0/1`.",
+      "**Endpoints are ready but connections fail** → check that `targetPort` is the port the application listens on. `port` is the Service's own port.",
+      "**The name doesn't resolve** → DNS. From another namespace use `<service>.<namespace>`; then check that the CoreDNS Pods in `kube-system` are healthy.",
+      "**The connection times out** → a `NetworkPolicy` may be blocking it, if the CNI plugin enforces policies.",
+      "`kubectl port-forward pod/<pod> 8080:80` goes to the Pod without using the Service. If that works, the application is fine and the problem is in the Service."
+    ],
+    "traps": [
+      "A Service with a wrong selector is still created without any error. It just has no endpoints.",
+      "`containerPort` in the Pod spec is informational: leaving it out doesn't close the port, and setting it doesn't open one. What matters is the port the process listens on.",
+      "A short Service name only resolves inside its own namespace."
+    ],
+    "related": [
+      "EndpointSlice",
+      "readiness probe",
+      "CoreDNS",
+      "NetworkPolicy",
+      "targetPort"
+    ]
   }
 ]
