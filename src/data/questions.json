@@ -8,7 +8,7 @@
       "Maintain network rules on each node"
     ],
     "correct": 2,
-    "expl": "kube-scheduler watches for pods with no assigned node and selects one based on resource requests, affinity/anti-affinity, taints/tolerations, and other constraints. Option A describes the container runtime; B is etcd; D is kube-proxy.",
+    "expl": "kube-scheduler watches for pods with no assigned node and selects one based on resource requests, affinity/anti-affinity, taints/tolerations, and other constraints. Running containers is the job of the container runtime, storing state is etcd, and network rules are kube-proxy.",
     "d": "k8s",
     "src": "curated",
     "id": "q0001"
@@ -92,7 +92,7 @@
       "A PersistentVolumeClaim cannot be bound"
     ],
     "correct": 2,
-    "expl": "A crashing container produces CrashLoopBackOff or Error — the pod has already been scheduled and started. Pending means it has not yet been scheduled, typically due to resources, taints, or unbound PVCs.",
+    "expl": "A crashing container produces CrashLoopBackOff or Error — the pod has already been scheduled and started. Pending means the pod has not been scheduled yet, or its images are still being pulled. Typical causes are resources, taints, or unbound PVCs.",
     "d": "k8s",
     "src": "curated",
     "id": "q0007"
@@ -120,7 +120,7 @@
       "It automatically provisions PersistentVolumes without needing a StorageClass"
     ],
     "correct": 1,
-    "expl": "StatefulSets give pods ordinal, predictable names (web-0, web-1, ...) and bind each replica to its own PVC that survives restarts and rescheduling. Essential for databases, brokers, and anything needing identity. A is false — both controllers scale horizontally. C is false — StatefulSets actually update more conservatively (ordered, one at a time) than Deployments. D is false — a StorageClass (or pre-provisioned PV) is still required; the StatefulSet just templates the PVCs.",
+    "expl": "StatefulSets give pods ordinal, predictable names (web-0, web-1, ...) and bind each replica to its own PVC that survives restarts and rescheduling. Essential for databases, brokers, and anything needing identity. Both controllers scale horizontally, so scaling is not the difference. StatefulSets actually update more conservatively (ordered, one at a time) than Deployments. They do not remove the need for storage setup either — a StorageClass (or pre-provisioned PV) is still required; the StatefulSet just templates the PVCs.",
     "d": "k8s",
     "src": "curated",
     "id": "q0009"
@@ -218,7 +218,7 @@
       "CoreDNS"
     ],
     "correct": 1,
-    "expl": "kube-proxy watches Services and Endpoints on the API server and programs node network rules so traffic to a Service IP reaches a healthy pod. Modes: iptables, IPVS, nftables.",
+    "expl": "kube-proxy watches Services and EndpointSlices on the API server and programs node network rules so traffic to a Service IP reaches a healthy pod. Modes: iptables, IPVS, nftables.",
     "d": "k8s",
     "src": "curated",
     "id": "q0016"
@@ -232,7 +232,7 @@
       "Automatically drain and cordon nodes during cluster upgrades"
     ],
     "correct": 1,
-    "expl": "A taint on a node says 'keep pods away unless they tolerate me.' Use cases: dedicated GPU nodes, reserved control-plane nodes, nodes under maintenance. A describes node affinity, which is the opposite (attraction). C describes resource requests/limits. D describes kubectl drain / cordon, which evict pods rather than gating scheduling.",
+    "expl": "A taint on a node says 'keep pods away unless they tolerate me.' Use cases: dedicated GPU nodes, reserved control-plane nodes, nodes under maintenance. Attracting pods by node labels is node affinity, the opposite mechanism. Capping CPU and memory is resource limits. Emptying a node for an upgrade is kubectl cordon / drain.",
     "d": "k8s",
     "src": "curated",
     "id": "q0017"
@@ -582,7 +582,7 @@
       "A pattern where application code is executed only on edge devices near the user"
     ],
     "correct": 1,
-    "expl": "Servers still exist — they are just the provider's problem. You pay per execution rather than for idle capacity, and scale-to-zero is a defining property. Examples: AWS Lambda, Knative, OpenFaaS. A inverts the model (developers explicitly do not manage runtime). C describes always-on VM-per-function, which defeats the elasticity and billing model. D describes edge computing, a related but distinct concept.",
+    "expl": "Servers still exist — they are just the provider's problem. You pay per execution rather than for idle capacity, and scale-to-zero is a defining property. Examples: AWS Lambda, Knative, OpenFaaS. Developers do not package or manage the runtime, a VM that stays running per function would defeat the elasticity and billing model, and running code near the user is edge computing, a related but distinct concept.",
     "d": "arch",
     "src": "curated",
     "id": "q0042"
@@ -624,7 +624,7 @@
       "A framework for outsourcing operations to a managed service provider"
     ],
     "correct": 1,
-    "expl": "SRE was formalized at Google. Its defining ideas are SLOs (measurable reliability targets) and error budgets (100% − SLO) — when the budget is burned, feature work pauses until reliability recovers. A is too narrow (SRE is much more than on-call). C describes one cultural variant of DevOps, not SRE specifically. D is the opposite — SRE invests engineering effort internally rather than outsourcing it.",
+    "expl": "SRE was formalized at Google. Its defining ideas are SLOs (measurable reliability targets) and error budgets (100% − SLO) — when the budget is burned, feature work pauses until reliability recovers. SRE is much more than on-call work. Merging developers and operators into one team is one cultural variant of DevOps, not SRE specifically. Outsourcing is the opposite — SRE invests engineering effort internally.",
     "d": "arch",
     "src": "curated",
     "id": "q0045"
@@ -652,7 +652,7 @@
       "A cost-optimized Kubernetes distribution focused on small businesses"
     ],
     "correct": 0,
-    "expl": "FinOps is a cultural and operational practice (not a piece of software) that brings finance, engineering, and product together to manage cloud spend. In Kubernetes, supporting tools like OpenCost (CNCF) and Kubecost allocate spend back to namespaces, teams, or workloads. B, C, and D are plausible-sounding but invented — there is no such CNCF auto-scaler, no standard budget admission controller, and no FinOps-branded distribution.",
+    "expl": "FinOps is a cultural and operational practice (not a piece of software) that brings finance, engineering, and product together to manage cloud spend. In Kubernetes, supporting tools like OpenCost (CNCF) and Kubecost allocate spend back to namespaces, teams, or workloads. The other options are plausible-sounding but invented — there is no such CNCF auto-scaler, no standard budget admission controller, and no FinOps-branded distribution.",
     "d": "arch",
     "src": "curated",
     "id": "q0047"
@@ -694,7 +694,7 @@
       "Configuration drift is corrected by SSHing in and running scripts"
     ],
     "correct": 1,
-    "expl": "Immutable infrastructure means you replace, not modify. Containers make this natural: build a new image, deploy it, kill the old pod. Benefits: reproducibility, easier rollback, no config drift. A and D both describe mutable approaches (in-place patching, manual remediation); C confuses immutability with hardware coupling.",
+    "expl": "Immutable infrastructure means you replace, not modify. Containers make this natural: build a new image, deploy it, kill the old pod. Benefits: reproducibility, easier rollback, no config drift. Patching in place and fixing drift over SSH are both mutable approaches; tying infrastructure to specific hardware is unrelated to immutability.",
     "d": "arch",
     "src": "curated",
     "id": "q0050"
@@ -736,7 +736,7 @@
       "A distributed tracing UI for visualizing service dependency graphs"
     ],
     "correct": 0,
-    "expl": "OpenTelemetry (CNCF) decouples instrumentation from backends: instrument your app once with OTel APIs/SDKs, then route metrics, logs, and traces through the OTel Collector to backends like Prometheus, Jaeger, Tempo, or commercial vendors. It is not itself a TSDB (B), a log shipper (C), or a tracing UI (D) — it is the standardized telemetry pipeline that feeds those tools.",
+    "expl": "OpenTelemetry (CNCF) decouples instrumentation from backends: instrument your app once with OTel APIs/SDKs, then route metrics, logs, and traces through the OTel Collector to backends like Prometheus, Jaeger, Tempo, or commercial vendors. It is not itself a TSDB, a log shipper, or a tracing UI — it is the standardized telemetry pipeline that feeds those tools.",
     "d": "obs",
     "src": "curated",
     "id": "q0053"
@@ -806,7 +806,7 @@
       "Replaces pods one at a time without any traffic shaping"
     ],
     "correct": 1,
-    "expl": "Canary = gradual traffic shift with observation. If error rate or latency degrades on the small canary slice, you roll back before most users are affected. A describes a recreate strategy; C describes blue/green (two full environments, atomic switch); D describes a rolling update (instance-by-instance, but every healthy pod gets full traffic share).",
+    "expl": "Canary = gradual traffic shift with observation. If error rate or latency degrades on the small canary slice, you roll back before most users are affected. Replacing everything at once is a recreate strategy; keeping two full environments and switching all traffic is blue/green; replacing pods one at a time is a rolling update, where every healthy pod gets a full traffic share.",
     "d": "del",
     "src": "curated",
     "id": "q0058"
@@ -820,7 +820,7 @@
       "A templating overlay engine for raw YAML that ships built into kubectl"
     ],
     "correct": 1,
-    "expl": "Helm (CNCF graduated) packages Kubernetes manifests into charts with parameterizable values — think apt/brew for Kubernetes. C describes Argo CD or Flux. D describes Kustomize, which uses overlays (not templates) and is invoked via kubectl -k. A is unrelated (e.g., k3s/MicroK8s are distributions, not Helm).",
+    "expl": "Helm (CNCF graduated) packages Kubernetes manifests into charts with parameterizable values — think apt/brew for Kubernetes. A GitOps operator that reconciles from a repo is Argo CD or Flux. The overlay tool built into kubectl is Kustomize (kubectl apply -k), which uses overlays, not templates. Lightweight distributions are k3s or MicroK8s.",
     "d": "del",
     "src": "curated",
     "id": "q0059"
@@ -834,7 +834,7 @@
       "A workflow engine designed primarily for batch and data pipelines"
     ],
     "correct": 1,
-    "expl": "Tekton (CNCF) defines Tasks, Pipelines, and PipelineRuns as Kubernetes CRDs; each step runs in its own pod, making CI/CD a first-class cluster workload. A describes Istio/Linkerd. C describes Argo CD/Flux (GitOps), which is complementary to but distinct from CI. D describes Argo Workflows, which is more general-purpose and commonly used for data/batch jobs rather than build/test/deploy pipelines.",
+    "expl": "Tekton (CNCF) defines Tasks, Pipelines, and PipelineRuns as Kubernetes CRDs; each Task runs as a pod and its steps run as containers in that pod, making CI/CD a first-class cluster workload. A service mesh is Istio or Linkerd. Syncing manifests from Git is Argo CD or Flux (GitOps), which is complementary to but distinct from CI. The batch and data workflow engine is Argo Workflows, which is more general-purpose and commonly used for data/batch jobs rather than build/test/deploy pipelines.",
     "d": "del",
     "src": "curated",
     "id": "q0060"
@@ -864,7 +864,7 @@
       "Via distinct Pod IP addresses assigned to each container"
     ],
     "correct": 2,
-    "expl": "Containers within the same Pod share the same network namespace, so they can reach each other over localhost on any port — no Service, NetworkPolicy, or extra Pod IP is required. A and B route through cluster networking unnecessarily. D is irrelevant — NetworkPolicies gate traffic, they don't enable it. E is wrong because each Pod gets a single IP shared by all its containers, not one per container.",
+    "expl": "Containers within the same Pod share the same network namespace, so they can reach each other over localhost on any port — no Service, NetworkPolicy, or extra Pod IP is required. Going through a Service or the node's IP would route through cluster networking unnecessarily. NetworkPolicies gate traffic, they don't enable it. Each Pod gets a single IP shared by all its containers, not one per container.",
     "d": "k8s",
     "src": "prep",
     "id": "q0062"
@@ -1080,7 +1080,7 @@
     "id": "q0076"
   },
   {
-    "q": "Which field in a Pod's specification is crucial for the kubescheduler to determine if a node has sufficient resources?",
+    "q": "Which field in a Pod's specification is crucial for the kube-scheduler to determine if a node has sufficient resources?",
     "opts": [
       "spec.nodeName",
       "spec.containers[].ports",
@@ -1133,7 +1133,7 @@
       "ResourceQuota",
       "DownwardAPI"
     ],
-    "correct": 2,
+    "correct": 1,
     "expl": "A ConfigMap stores non-sensitive configuration data as key/value pairs. It can be consumed by Pods as environment variables, command-line arguments, or files mounted into a volume, decoupling configuration from container images. Secrets serve the same role for sensitive data; ConfigMaps are the right choice for plain values like URLs or log levels.",
     "d": "k8s",
     "src": "prep",
@@ -1320,7 +1320,7 @@
     "id": "q0093"
   },
   {
-    "q": "Which control plane component is primarily responsible for running controllers like the Node Controller, Deployment Controller, and Service Controller?",
+    "q": "Which control plane component is primarily responsible for running controllers like the Node Controller, Deployment Controller, and Job Controller?",
     "opts": [
       "etcd",
       "kube-apiserver",
@@ -1515,7 +1515,7 @@
     "id": "q0106"
   },
   {
-    "q": "In a typical Kubernetes cluster setup, where does the kubescheduler run?",
+    "q": "In a typical Kubernetes cluster setup, where does the kube-scheduler run?",
     "opts": [
       "On every worker node",
       "As a Pod managed by a DaemonSet",
@@ -1755,7 +1755,7 @@
     "id": "q0122"
   },
   {
-    "q": "If a company wants to implement zero-trust security for interservice communication within their Kubernetes cluster, what would a Service Mesh primarily contribute?",
+    "q": "If a company wants to implement zero-trust security for inter-service communication within their Kubernetes cluster, what would a Service Mesh primarily contribute?",
     "opts": [
       "Encrypting persistent data at rest.",
       "Enforcing strong authentication and authorization for kubectl users.",
@@ -2190,13 +2190,13 @@
     "id": "q0151"
   },
   {
-    "q": "How does Kubernetes DNS enable service discovery for a Service named my-svc in namespace my-ns from another Pod in the same namespace?",
+    "q": "What is the simplest name a Pod can look up through Kubernetes DNS to reach a Service named my-svc in its own namespace, my-ns?",
     "opts": [
-      "The Pod queries for my-svc.my-ns.svc.cluster.local.",
-      "The Pod queries for my-svc.",
-      "The Pod queries for the ClusterIP of my-svc directly.",
-      "kube-proxy injects the IP of my-svc into the Pod's /etc/hosts.",
-      "Pods cannot discover services in the same namespace via DNS."
+      "It must use the full name my-svc.my-ns.svc.cluster.local.",
+      "It can simply use my-svc.",
+      "It must look up the ClusterIP of my-svc directly.",
+      "None; kube-proxy writes the IP of my-svc into the Pod's /etc/hosts.",
+      "None; DNS only resolves Services in other namespaces."
     ],
     "correct": 1,
     "expl": "Within the same namespace, the short Service name (e.g., my-svc) is sufficient because Pods are configured with a DNS search path that includes <namespace>.svc.cluster.local. For cross-namespace lookups you would use my-svc.my-ns or the fully qualified my-svc.my-ns.svc.cluster.local.",
@@ -2679,7 +2679,7 @@
       "The high performance overhead associated with service mesh sidecars."
     ],
     "correct": 2,
-    "expl": "SMI aims to provide a standard set of APIs for common service mesh functionalities (like traffic splitting, metrics, access control) on Kubernetes. This allows users and tool builders to interact with different service mesh implementations (like Istio, Linkerd, Consul) in a more portable way.",
+    "expl": "SMI aims to provide a standard set of APIs for common service mesh functionalities (like traffic splitting, metrics, access control) on Kubernetes. This allows users and tool builders to interact with different service mesh implementations (like Istio, Linkerd, Consul) in a more portable way. Note: the CNCF archived SMI in 2023, and that work continues in the Gateway API (GAMMA).",
     "d": "arch",
     "src": "prep",
     "id": "q0184"
@@ -2708,7 +2708,7 @@
       "Cold starts (latency introduced when invoking an idle function).",
       "Inability to integrate with other cloud services."
     ],
-    "correct": 2,
+    "correct": 3,
     "expl": "Cold starts occur when a function has been idle and the platform must provision a new execution environment (container, runtime, code load, dependency initialization) before invoking the handler. This setup adds latency to the first request, which can be problematic for latency-sensitive workloads. Long-running services avoid this because their process is already warm and ready to serve requests.",
     "d": "arch",
     "src": "prep",
@@ -2940,7 +2940,7 @@
     "id": "q0201"
   },
   {
-    "q": "An End User of a cloud native application interacts with the system differently than a Developer or Operator. What is the End User's primary interaction?",
+    "q": "A cloud native application is used by people in several roles. Which persona interacts only with the running application, and not with the platform or delivery tooling?",
     "opts": [
       "The Site Reliability Engineer, who prioritizes error budgets and SLO compliance over shipping speed.",
       "The Application Developer, who values fast iteration, easy deployments, and quick feedback loops.",
@@ -3233,7 +3233,7 @@
       "It causes the cloud provider to apply automatic discounts to tagged resources"
     ],
     "correct": 0,
-    "expl": "In shared environments, costs are aggregated across many workloads. Consistent tagging/labeling lets cost tools (cloud provider billing, OpenCost, Kubecost) filter and group spend by team, project, or environment — which is the foundation of FinOps showback and chargeback. Tags do not influence the scheduler (B), the HPA does not factor in price (C), and providers do not discount based on tags (D).",
+    "expl": "In shared environments, costs are aggregated across many workloads. Consistent tagging/labeling lets cost tools (cloud provider billing, OpenCost, Kubecost) filter and group spend by team, project, or environment — which is the foundation of FinOps showback and chargeback. Tags do not make the scheduler pick cheaper nodes, the HPA does not factor in price, and providers do not discount based on tags.",
     "d": "obs",
     "src": "prep",
     "id": "q0221"
@@ -3329,7 +3329,7 @@
     "id": "q0227"
   },
   {
-    "q": "Jaeger and Zipkin are open-source tools commonly used in cloudnative environments. Which observability pillar are they primarily associated with?",
+    "q": "Jaeger and Zipkin are open-source tools commonly used in cloud native environments. Which observability pillar are they primarily associated with?",
     "opts": [
       "Metrics aggregation and storage.",
       "Log collection and analysis.",
@@ -3644,16 +3644,16 @@
     "id": "q0248"
   },
   {
-    "q": "Besides the basic up metric, what is another common metric exposed by Prometheus exporters to indicate their own health or ability to collect data?",
+    "q": "Besides the up metric, which metric does Prometheus automatically record for every scrape of a target?",
     "opts": [
-      "scrape_duration_seconds, reporting how long the exporter took to gather and serve metrics for the current scrape.",
+      "scrape_duration_seconds, reporting how long the scrape of the target took.",
       "node_memory_MemAvailable_bytes, reporting host memory availability.",
       "kube_deployment_status_replicas, reporting Deployment replica counts.",
       "container_cpu_usage_seconds_total, reporting per-container CPU consumption.",
       "http_request_duration_seconds, reporting application request latencies."
     ],
     "correct": 0,
-    "expl": "Many exporters expose meta-metrics about their own operation - for example, scrape_duration_seconds (how long collection took) or scrape_errors_total (number of collection errors). These describe the exporter's behavior, not the underlying system. The other options are real metrics, but they describe the observed target (host, workload, container, application) rather than the exporter's own scrape process.",
+    "expl": "For each scrape, Prometheus itself stores a few synthetic time series next to the scraped ones: up (1 if the scrape succeeded, 0 if it failed), scrape_duration_seconds (how long the scrape took), scrape_samples_scraped, and others. They describe the scrape, not the target. The other options are real metrics, but each one is exposed by an exporter or an application and describes the host, workload, container, or requests being observed.",
     "d": "obs",
     "src": "prep",
     "id": "q0249"
@@ -3869,7 +3869,7 @@
     "id": "q0263"
   },
   {
-    "q": "What role does automated testing (unit, integration, end-toend) play in achieving reliable Continuous Delivery/Deployment?",
+    "q": "What role does automated testing (unit, integration, end-to-end) play in achieving reliable Continuous Delivery/Deployment?",
     "opts": [
       "It slows down the delivery pipeline unnecessarily.",
       "It provides the confidence needed to automate deployments by verifying application correctness at different levels.",
@@ -3982,7 +3982,7 @@
       "It removes the need for version control because every build is tracked in the pipeline"
     ],
     "correct": 2,
-    "expl": "Automation produces deterministic, repeatable deployments and lets teams release more frequently with shorter feedback loops — the core CI/CD value proposition. A is wrong because automation augments testing, not replaces it. B inverts the goal: automated pipelines empower developers to ship safely, not hand reliability off. D confuses pipeline traceability with source control — version control is still required.",
+    "expl": "Automation produces deterministic, repeatable deployments and lets teams release more frequently with shorter feedback loops — the core CI/CD value proposition. Automation augments testing and review, it does not replace them. Automated pipelines empower developers to ship safely rather than handing reliability off to another team. Tracking builds is not source control — version control is still required.",
     "d": "del",
     "src": "prep",
     "id": "q0271"
@@ -4251,7 +4251,7 @@
       "The documentation explaining how to use the application.",
       "The results of the automated tests run in the CI pipeline."
     ],
-    "correct": 1,
+    "correct": 2,
     "expl": "In GitOps, the Application Definition is the declarative configuration (Kubernetes YAML, Helm charts, Kustomize overlays, etc.) stored in Git that describes the desired deployment state. Source code, container images, and test results are separate artifacts; the Application Definition is what reconciliation agents act on.",
     "d": "del",
     "src": "prep",
@@ -4303,7 +4303,7 @@
     "id": "q0292"
   },
   {
-    "q": "Which factor is LEAST relevant when choosing between a pullbased and push-based GitOps approach?",
+    "q": "Which factor is MOST relevant when choosing between a pull-based and push-based GitOps approach?",
     "opts": [
       "The specific programming language used by the application being deployed.",
       "Security considerations regarding cluster API access.",
@@ -4438,7 +4438,7 @@
     "id": "q0301"
   },
   {
-    "q": "When a Pod is scheduled, what is the primary factor the kubescheduler considers from the Pod's specification?",
+    "q": "When a Pod is scheduled, what is the primary factor the kube-scheduler considers from the Pod's specification?",
     "opts": [
       "Container image version",
       "restartPolicy",
@@ -4447,7 +4447,7 @@
       "labels"
     ],
     "correct": 2,
-    "expl": "The kube-scheduler filters nodes based on whether they can satisfy the Pod's resource requests (CPU, memory), along with constraints like nodeSelector, affinity, and taints/tolerations. It then ranks the remaining nodes using priority functions.",
+    "expl": "The kube-scheduler filters nodes based on whether they can satisfy the Pod's resource requests (CPU, memory; limits are not used for this check), along with constraints like nodeSelector, affinity, and taints/tolerations. It then ranks the remaining nodes using priority functions.",
     "d": "k8s",
     "src": "prep",
     "id": "q0302"
@@ -4798,7 +4798,7 @@
     "id": "q0325"
   },
   {
-    "q": "Which of the following is NOT a core characteristic of cloud native architectures?",
+    "q": "Which of the following is a core characteristic of cloud native architectures?",
     "opts": [
       "Long-lived virtual machines, manual configuration, and quarterly release cycles",
       "Microservices, containers, dynamic orchestration, and DevOps automation",
@@ -4986,7 +4986,7 @@
       "The CPU utilization of the target.",
       "The total uptime of the target since it started."
     ],
-    "correct": 1,
+    "correct": 2,
     "expl": "The up metric is automatically generated by Prometheus per scrape. It has a value of 1 if the scrape of the target succeeded and 0 if it failed, serving as a basic target-health signal that can be alerted on.",
     "d": "obs",
     "src": "prep",
@@ -5017,7 +5017,7 @@
       "Manual approval gate before production deployment."
     ],
     "correct": 4,
-    "expl": "Continuous Delivery ensures every validated change is releasable to production, often with a manual approval step. Continuous Deployment automates the release to production without manual intervention if all prior stages pass. Both include A, B, C.",
+    "expl": "Continuous Delivery ensures every validated change is releasable to production, often with a manual approval step. Continuous Deployment automates the release to production without manual intervention if all prior stages pass. Both include automated builds, automated tests, and deployment to a staging environment.",
     "d": "del",
     "src": "prep",
     "id": "q0340"
@@ -5207,7 +5207,7 @@
       "Operating System",
       "Serverless Function"
     ],
-    "correct": 2,
+    "correct": 1,
     "expl": "A container bundles an application and its dependencies into a portable, isolated package that runs consistently across environments.",
     "d": "k8s",
     "src": "prep",
@@ -5217,7 +5217,7 @@
     "q": "What is the main benefit of using container orchestration systems like Kubernetes?",
     "opts": [
       "Simplifying code writing",
-      "Automating deployment scaling",
+      "Automating deployment and scaling",
       "Reducing storage costs",
       "Improving network latency"
     ],
@@ -5316,7 +5316,7 @@
     "opts": [
       "Container image building",
       "Cluster storage management",
-      "Managing inter-service comms",
+      "Managing inter-service communication",
       "Node provisioning"
     ],
     "correct": 2,
@@ -5428,7 +5428,7 @@
     "opts": [
       "Vendor lock-in",
       "Increased complexity",
-      "Interoperability Portability",
+      "Interoperability and portability",
       "Reduced security"
     ],
     "correct": 2,
@@ -5567,7 +5567,7 @@
     "q": "Why can cost management be challenging in Kubernetes environments?",
     "opts": [
       "Lack of monitoring tools",
-      "Shared resources dynamic workloads",
+      "Shared resources and dynamic workloads",
       "Fixed infrastructure costs",
       "Infrequent deployments"
     ],
@@ -5666,7 +5666,7 @@
     "opts": [
       "To secure the cluster",
       "To monitor resource usage",
-      "To reliably deploy manage apps",
+      "To reliably deploy and manage applications",
       "To provision infrastructure"
     ],
     "correct": 2,
@@ -6220,7 +6220,7 @@
     "id": "q0424"
   },
   {
-    "q": "Which problems can be solved with a container orchestration system?",
+    "q": "Which of the following is NOT a problem that a container orchestration system solves?",
     "opts": [
       "Scheduling containers across nodes",
       "Managing CPU and memory resources",
@@ -6304,7 +6304,7 @@
     "id": "q0430"
   },
   {
-    "q": "Which container runtime is marked as deprecated by Kubernetes?",
+    "q": "Direct support for which container runtime was deprecated in Kubernetes 1.20 and removed in 1.24?",
     "opts": [
       "CRI-O",
       "containerd",
@@ -6553,12 +6553,12 @@
     "q": "How can you show the logs of a previously terminated container named ruby in the web-1 pod?",
     "opts": [
       "kubectl logs web-1 ruby",
-      "kubectl logs -p web-1 ruby",
+      "kubectl logs -f web-1 ruby",
       "kubectl web-1 ruby -p",
       "kubectl logs -p -c ruby web-1"
     ],
     "correct": 3,
-    "expl": "Use `-p` (--previous) to fetch logs from the prior instance of a container that has since restarted or terminated. Use `-c` to specify a container when the pod has multiple. Correct: `kubectl logs -p -c ruby web-1`.",
+    "expl": "Use `-p` (--previous) to fetch logs from the prior instance of a container that has since restarted or terminated. Use `-c` to specify a container when the pod has multiple. Without `-p`, `kubectl logs` only shows the current instance, and `-f` just follows it live.",
     "d": "obs",
     "src": "form",
     "id": "q0450"

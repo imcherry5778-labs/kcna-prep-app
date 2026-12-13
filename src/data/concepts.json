@@ -6,11 +6,11 @@
     "summary": "Five core components run the cluster: kube-apiserver, etcd, kube-scheduler, kube-controller-manager, and (in cloud clusters) cloud-controller-manager. Know exactly which does what.",
     "points": [
       "**`kube-apiserver`** — the only component that talks to `etcd`. Every `kubectl` call, controller, and `kubelet` watch goes through it. It is the cluster's hub and the one piece that horizontally scales easily.",
-      "**`etcd`** — distributed, strongly consistent key-value store using the Raft consensus algorithm. Holds the entire cluster state. Production clusters run an odd number of members (typically 3 or 5) to tolerate failures; lose quorum and the cluster goes read-only.",
+      "**`etcd`** — distributed, strongly consistent key-value store using the Raft consensus algorithm. Holds the entire cluster state. Production clusters run an odd number of members (typically 3 or 5) to tolerate failures; lose quorum and the cluster can no longer accept changes.",
       "**`kube-scheduler`** — watches for pods with `spec.nodeName` empty, then picks a node based on resource requests, taints/tolerations, affinity, topology spread, and pod priority. It only writes the binding; it never starts containers.",
       "**`kube-controller-manager`** — a single binary running many controllers (Deployment, ReplicaSet, Node, Job, EndpointSlice, ServiceAccount, etc.). Each controller runs a reconcile loop driving actual state toward desired state.",
-      "**`cloud-controller-manager`** — splits cloud-specific logic out of the core: provisioning `LoadBalancer` services, attaching disks, and updating Node objects when the underlying VM goes away.",
-      "**Control plane vs. nodes** — `kubelet` and `kube-proxy` run on every worker node, not on the control plane. On managed services like EKS/GKE/AKS, the control plane is hidden from you entirely.",
+      "**`cloud-controller-manager`** — splits cloud-specific logic out of the core: provisioning `LoadBalancer` services, programming cloud routes, and updating Node objects when the underlying VM goes away.",
+      "**Control plane vs. nodes** — `kubelet` and `kube-proxy` are *node components*: they run on every node that runs pods. In `kubeadm` clusters that includes control plane nodes, where the `kubelet` starts the control plane itself as static pods. On managed services like EKS/GKE/AKS, the control plane is hidden from you entirely.",
       "Modern Kubernetes uses the term **control plane**, not 'master' — that label was deprecated in 1.20 and removed from defaults."
     ],
     "traps": [
@@ -36,7 +36,7 @@
       "**`StatefulSet`** — stable network identity (`app-0`, `app-1`), ordered startup/teardown, and per-pod `PersistentVolumeClaim` via `volumeClaimTemplates`. Use for databases, Kafka, Zookeeper — anything where pod identity matters.",
       "**`DaemonSet`** — exactly one pod per matching node, scheduled even on nodes the scheduler would normally skip. Use for log shippers (Fluent Bit), CNI agents, `node-exporter`, kube-proxy itself.",
       "**`Job`** — runs pods to successful completion with `completions` and `parallelism` knobs. Pods are not restarted on success; failed pods are retried up to `backoffLimit`.",
-      "**`CronJob`** — creates `Job` objects on a cron schedule. Time zone defaults to the controller's UTC; use `spec.timeZone` (stable since 1.27) for explicit zones.",
+      "**`CronJob`** — creates `Job` objects on a cron schedule. The schedule uses the `kube-controller-manager`'s local time zone by default; use `spec.timeZone` (stable since 1.27) for explicit zones.",
       "**`ReplicaSet`** — the low-level controller that maintains replica count. You almost never create one directly; `Deployment` owns it for you."
     ],
     "traps": [
@@ -62,7 +62,7 @@
       "**`NodePort`** — allocates a port from the `30000–32767` range on every node and forwards to the Service's `ClusterIP`. External clients hit `<any-node-IP>:<nodePort>`.",
       "**`LoadBalancer`** — superset of `NodePort`. The cloud-controller-manager (or MetalLB on bare metal) provisions an external L4 load balancer that targets the NodePort on each node.",
       "**`ExternalName`** — pure DNS `CNAME` to an external hostname. No proxy, no `ClusterIP`, no selector, no endpoints. CoreDNS just returns the alias.",
-      "**Headless Service** — `clusterIP: None`. DNS returns the pod IPs directly instead of a virtual IP. Required for `StatefulSet` per-pod DNS (`app-0.svc.namespace`)."
+      "**Headless Service** — `clusterIP: None`. DNS returns the pod IPs directly instead of a virtual IP. Required for `StatefulSet` per-pod DNS (`app-0.<service>.<namespace>.svc.cluster.local`)."
     ],
     "traps": [
       "`NodePort` is not 'node-level' — it's just a port opened on every node that forwards to pods chosen by the selector.",
@@ -137,14 +137,14 @@
       "Each pod gets a unique cluster-routable IP. Containers in the same pod share the network namespace and reach each other on `localhost`.",
       "Pod-to-pod traffic crosses nodes without NAT — this is a hard requirement of the Kubernetes networking model.",
       "The **pause container** (a tiny process that just sleeps) holds the network namespace so app containers can crash and restart without losing the IP.",
-      "**CNI plugins** implement the actual networking. The `kubelet` calls the configured CNI on pod creation/deletion to plumb the network. Common plugins: Calico, Cilium, Flannel, Weave, AWS VPC CNI.",
-      "**Service IPs** are virtual — they live in `kube-proxy` rules (iptables/IPVS/nftables), not on any interface. That's why you can't ping a `ClusterIP`.",
+      "**CNI plugins** implement the actual networking. The container runtime calls the configured CNI plugin when a pod is created or deleted (since 1.24 the `kubelet` no longer manages CNI itself). Common plugins: Calico, Cilium, Flannel, Weave, AWS VPC CNI.",
+      "**Service IPs** are virtual — they live in `kube-proxy` rules (iptables/IPVS/nftables), not on a real network interface. That's why you usually can't ping a `ClusterIP`.",
       "**DNS** is provided by `CoreDNS` running as a `Deployment` in `kube-system`. Pods resolve `svc.namespace.svc.cluster.local`."
     ],
     "traps": [
       "Two containers in one pod cannot listen on the same port — they share a single network namespace.",
       "'Containers in a pod share an IP' is true; 'pods share an IP' is false.",
-      "You cannot ICMP ping a `Service` `ClusterIP` — it has no listener, only `kube-proxy` rules."
+      "You usually cannot ICMP ping a `Service` `ClusterIP` — it has no listener, only `kube-proxy` rules."
     ],
     "related": [
       "CNI",
@@ -161,7 +161,7 @@
     "summary": "Three different autoscalers operating on three different axes. Don't confuse them.",
     "points": [
       "**Horizontal Pod Autoscaler (HPA)** — scales the replica count of a `Deployment`/`StatefulSet`/`ReplicaSet` based on CPU, memory, custom metrics, or external metrics. Built into the controller-manager.",
-      "**Vertical Pod Autoscaler (VPA)** — adjusts pod CPU/memory `requests` and `limits` based on observed usage. Modes: `Off` (recommend only), `Initial`, `Auto`. In `Auto` it evicts and recreates pods to apply changes.",
+      "**Vertical Pod Autoscaler (VPA)** — adjusts pod CPU/memory `requests` and `limits` based on observed usage. Modes: `Off` (recommend only), `Initial` (at pod creation only), `Recreate` (evicts and recreates pods to apply changes), and `InPlaceOrRecreate`. The older `Auto` mode is deprecated and behaves like `Recreate`.",
       "**Cluster Autoscaler (CA)** — adds nodes when pods are unschedulable due to resource pressure and removes nodes that have been underutilized for a configurable period.",
       "**HPA needs metrics** — install `metrics-server` for CPU/memory, or a custom adapter (Prometheus Adapter, KEDA) for custom metrics.",
       "**Karpenter** is an alternative to Cluster Autoscaler on AWS that provisions right-sized nodes directly from EC2 rather than scaling node groups.",
@@ -169,7 +169,7 @@
     ],
     "traps": [
       "HPA and VPA both targeting the same resource (e.g., CPU) on the same workload conflict — use VPA in recommendation mode or scale on a different metric.",
-      "Cluster Autoscaler does not scale based on node CPU/memory utilization. It scales based on pending pods that cannot be scheduled.",
+      "Cluster Autoscaler does not scale up based on node CPU/memory utilization. It scales up when pending pods cannot be scheduled.",
       "HPA never sets `requests`/`limits`. VPA does that. CA never touches pods — it adds/removes nodes.",
       "Without `requests` set on pods, HPA cannot compute CPU utilization correctly."
     ],
@@ -216,7 +216,7 @@
       "**`PersistentVolume` (PV)** — cluster-scoped resource representing actual storage (EBS volume, NFS share, Ceph RBD). Lifecycle independent of any pod.",
       "**`PersistentVolumeClaim` (PVC)** — namespaced request for storage. Bound to a `PV` matching size, access mode, and class. A pod references the `PVC`.",
       "**`StorageClass`** — blueprint for dynamic provisioning. A `PVC` referencing a class triggers the CSI driver to create a `PV` on demand. Mark one as default with `storageclass.kubernetes.io/is-default-class: \"true\"`.",
-      "**Access modes** — `ReadWriteOnce` (one node), `ReadOnlyMany`, `ReadWriteMany`, and `ReadWriteOncePod` (single pod, stable since 1.27).",
+      "**Access modes** — `ReadWriteOnce` (one node), `ReadOnlyMany`, `ReadWriteMany`, and `ReadWriteOncePod` (single pod, stable since 1.29).",
       "**Reclaim policy** — `Delete` (destroy the underlying volume when the PVC is deleted) or `Retain` (keep it for manual recovery).",
       "**CSI** (Container Storage Interface) is the standard plugin model — every modern storage backend ships as a CSI driver. The in-tree volume plugins are deprecated/removed.",
       "**`volumeClaimTemplates`** in a `StatefulSet` creates one `PVC` per pod ordinal, giving each replica its own persistent disk."
@@ -241,7 +241,7 @@
     "points": [
       "**`Ingress`** — L7 routing rules (host/path → `Service`). Just a config object: it does nothing without an Ingress controller (NGINX, Traefik, HAProxy, AWS ALB, Contour) installed and watching.",
       "**`IngressClass`** — selects which controller handles a given `Ingress`. Multiple controllers can coexist by class.",
-      "**Gateway API** — newer CRD-based standard, GA for `Gateway`/`GatewayClass`/`HTTPRoute` since 1.29. Separates concerns by role: `GatewayClass` (infra provider), `Gateway` (cluster operator), `HTTPRoute`/`TCPRoute`/`GRPCRoute` (app dev).",
+      "**Gateway API** — newer CRD-based standard, released separately from Kubernetes. `Gateway`/`GatewayClass`/`HTTPRoute` are GA since Gateway API v1.0 (October 2023). Separates concerns by role: `GatewayClass` (infra provider), `Gateway` (cluster operator), `HTTPRoute`/`TCPRoute`/`GRPCRoute` (app dev).",
       "Gateway API supports cross-namespace routing via `ReferenceGrant`, weighted traffic splitting natively, and protocols beyond HTTP.",
       "Neither resource provisions a load balancer on its own — the controller behind it does (e.g., NGINX controller exposes itself via a `LoadBalancer` Service).",
       "**TLS termination** — `Ingress` references a TLS `Secret` per host; Gateway API uses listeners on the `Gateway` object."
@@ -380,7 +380,7 @@
       "**Argo CD** — UI-heavy, `Application` and `ApplicationSet` CRDs, strong RBAC and audit trail, sync waves and hooks. Multi-cluster via `ApplicationSet` generators.",
       "**Flux** — composed of small controllers (`source-controller`, `kustomize-controller`, `helm-controller`, `notification-controller`, `image-automation-controller`); lighter footprint, GitOps-Toolkit style.",
       "**`Helm` and `Kustomize`** compose cleanly with both — Argo CD and Flux can render charts/overlays before applying.",
-      "**Drift detection** — both tools constantly compare cluster state to Git and either alert (`Compare to desired state`) or auto-revert manual changes (auto-sync mode).",
+      "**Drift detection** — both tools constantly compare cluster state to Git and either report it (Argo CD shows `OutOfSync`) or auto-revert manual changes (auto-sync with self-heal).",
       "**Image-tag automation** — GitOps tools don't build images. Closing the loop: **Flux Image Update Automation** or **Argo CD Image Updater** watches the registry and auto-commits the new tag back to Git, which triggers the reconciliation. Or your CI commits the new tag in a PR.",
       "**Secrets in Git** — never commit plaintext. **Sealed Secrets** (Bitnami) encrypts so only one cluster can decrypt; **SOPS** (Mozilla) value-level encryption via KMS/age/GPG; **External Secrets Operator** pulls real secrets from Vault/cloud KMS at runtime."
     ],
@@ -416,7 +416,7 @@
     ],
     "traps": [
       "Rolling updates give progressive pod replacement but no traffic-weight control — a pod is either in the Service or out, all-or-nothing per pod.",
-      "Canary needs an intelligent router; a `NodePort` or plain `ClusterIP` Service cannot do weighted splits — it round-robins endpoints.",
+      "Canary needs an intelligent router; a `NodePort` or plain `ClusterIP` Service cannot do weighted splits — it spreads connections evenly across all endpoints.",
       "Blue-green doubles the cluster footprint during the cutover window. Budget for it.",
       "Setting `maxUnavailable: 0` and `maxSurge: 0` together makes a `Deployment` undeployable — at least one must be non-zero."
     ],
@@ -436,9 +436,9 @@
       "**Container Runtime Interface (CRI)** — the gRPC contract between `kubelet` and the runtime. Lets Kubernetes support multiple runtimes without code changes.",
       "**`containerd`** — the most widely deployed runtime. Originally extracted from Docker; CRI support is built in via the `cri` plugin.",
       "**`CRI-O`** — a minimal runtime built specifically for Kubernetes by the OpenShift community. No daemon beyond what CRI needs.",
-      "**Low-level runtime** — both `containerd` and `CRI-O` shell out to an OCI runtime (`runc` by default) to actually create the Linux namespaces and cgroups for each container.",
+      "**Low-level runtime** — both `containerd` and `CRI-O` shell out to an OCI runtime (usually `runc`) to actually create the Linux namespaces and cgroups for each container.",
       "**Sandboxed runtimes** — `gVisor` (`runsc`) and `Kata Containers` (lightweight VMs) are drop-in OCI runtimes for stronger isolation.",
-      "**Dockershim removal** — the in-tree shim that let `kubelet` talk to Docker Engine was removed in Kubernetes 1.24 (April 2022). Clusters using Docker Engine must switch to `containerd`, `CRI-O`, or use the cri-dockerd shim from Mirantis.",
+      "**Dockershim removal** — the in-tree shim that let `kubelet` talk to Docker Engine was removed in Kubernetes 1.24 (May 2022). Clusters using Docker Engine must switch to `containerd`, `CRI-O`, or use the cri-dockerd shim from Mirantis.",
       "**Images are still OCI** — containers built with `docker build` work fine on `containerd`/`CRI-O`. The image format is independent of the runtime."
     ],
     "traps": [
@@ -487,7 +487,7 @@
     "points": [
       "**`requests`** — the amount of CPU/memory the scheduler reserves on a node. Sum of requests on a node cannot exceed allocatable.",
       "**`limits`** — the cap. Memory over the limit triggers an OOMKill; CPU over the limit is throttled (CFS quota), never killed.",
-      "**QoS classes** (assigned automatically by the kubelet):\n - `Guaranteed`: every container has equal `requests` and `limits` for both CPU and memory.\n - `Burstable`: at least one container has a request, but not all match limits.\n - `BestEffort`: no `requests` or `limits` set.",
+      "**QoS classes** (assigned automatically by Kubernetes):\n - `Guaranteed`: every container has equal `requests` and `limits` for both CPU and memory.\n - `Burstable`: at least one container has a request, but not all match limits.\n - `BestEffort`: no `requests` or `limits` set.",
       "**Eviction order under node pressure** — `BestEffort` first, then `Burstable` exceeding requests, `Guaranteed` last.",
       "**CPU is compressible, memory is not.** Throttle vs. kill is a frequent exam distinction.",
       "**`LimitRange`** sets per-namespace defaults; **`ResourceQuota`** caps total namespace usage.",
@@ -513,7 +513,7 @@
     "d": "del",
     "summary": "Two different ways to manage Kubernetes manifests: Helm templates with values; Kustomize layers patches over a base. They solve overlapping problems with different tradeoffs.",
     "points": [
-      "**Helm** — a package manager. A *chart* is a directory of templated YAML plus a `values.yaml`; rendering produces manifests. Releases are tracked server-side in a `Secret` per namespace.",
+      "**Helm** — a package manager. A *chart* is a directory of templated YAML plus a `values.yaml`; rendering produces manifests. Each release revision is stored as a `Secret` in the release's namespace.",
       "**Helm templates** use Go template syntax. Powerful (loops, conditionals, functions) but harder to lint statically — the templates only become valid YAML after rendering.",
       "**Helm hooks** run jobs at lifecycle points (`pre-install`, `post-upgrade`). Useful for migrations.",
       "**Kustomize** — built into `kubectl` (`kubectl apply -k`). A *base* of plain YAML plus *overlays* of strategic-merge or JSON patches. No templates, no DSL.",
@@ -521,7 +521,7 @@
       "**They compose** — Argo CD and Flux can render Helm charts and then post-process with Kustomize (or vice versa). It's not either/or."
     ],
     "traps": [
-      "Helm v3 has no Tiller and no cluster-side daemon — that was Helm v2. Anything mentioning Tiller is outdated.",
+      "Helm v3 and later have no Tiller and no cluster-side daemon — that was Helm v2. Anything mentioning Tiller is outdated.",
       "Kustomize is part of `kubectl`, but the standalone `kustomize` CLI is often more current — `kubectl`'s embedded version lags.",
       "Helm chart values are merged by the chart's logic; you cannot patch arbitrary fields the chart doesn't expose. Kustomize can patch anything.",
       "`helm template` renders locally without contacting the cluster — useful for piping into other tools."
@@ -595,7 +595,7 @@
     "summary": "Kubernetes ships two built-in mechanisms for Pods to find Services, plus an external-mesh alternative. DNS is the standard; env vars are a stale fallback.",
     "points": [
       "**DNS (CoreDNS)** — the standard. Pods are configured with the cluster DNS at `/etc/resolv.conf`. Resolving `<svc>.<ns>.svc.cluster.local` returns the Service's `ClusterIP`.",
-      "**Environment variables** — at Pod start, `kubelet` injects vars for **every Service that already exists**: `<SVC>_SERVICE_HOST`, `<SVC>_SERVICE_PORT`. Available even without DNS, but **stale** — Services created after the Pod aren't added.",
+      "**Environment variables** — at Pod start, `kubelet` injects vars for **every Service that already exists in its namespace**: `<SVC>_SERVICE_HOST`, `<SVC>_SERVICE_PORT`. Available even without DNS, but **stale** — Services created after the Pod aren't added.",
       "**Service mesh** (Istio, Linkerd, Consul Connect) — sidecar (or ambient) proxies intercept traffic and consult a control plane. Adds richer discovery: weighted routing, mTLS, identity-based auth, circuit breaking.",
       "**DNS records CoreDNS produces**:\n - **ClusterIP Service** → A/AAAA record to the Service's virtual IP.\n - **Headless Service** (`clusterIP: None`) → A/AAAA records to **every backing Pod IP**.\n - **ExternalName Service** → CNAME to the external host.\n - **Named ports** → SRV record at `_<port>._<proto>.<svc>.<ns>.svc.cluster.local`.",
       "**Server-side discovery** — what Kubernetes does by default. Client hits a stable Service ClusterIP; kube-proxy load-balances. Client knows nothing about backends.",
@@ -605,7 +605,7 @@
       "Env-var-based discovery **only sees Services that existed at Pod start**. New Services created after will not appear in `env`.",
       "**Headless Services** return Pod IPs directly in DNS — there's no virtual IP and no kube-proxy load-balancing. Used by StatefulSets so each Pod can be addressed by name.",
       "CoreDNS is the cluster DNS server (since Kubernetes 1.13). `kube-dns` is the older one — pick CoreDNS unless the question is about pre-1.13 history.",
-      "DNS resolution depends on `ndots: 5` and the search path in `/etc/resolv.conf`. Short names like `web` get five suffixes tried before a single absolute lookup, which can be surprising in latency-sensitive paths."
+      "DNS resolution depends on `ndots: 5` and the search path in `/etc/resolv.conf`. Names with fewer than five dots, like `web` or `api.example.com`, are tried with each search suffix before the absolute lookup, which can be surprising in latency-sensitive paths."
     ],
     "related": [
       "CoreDNS",
@@ -629,7 +629,7 @@
       "**Build hygiene** — pin tags to digests (`@sha256:...`), set an explicit non-root `USER`, never bake secrets into layers."
     ],
     "traps": [
-      "An image that passes `docker scan` once is not safe forever — new CVEs against the same dependencies are published every week. **Re-scan at admission**, not just at build.",
+      "An image that passes a scan once is not safe forever — new CVEs against the same dependencies are published every week. **Re-scan at admission**, not just at build.",
       "Image **signing proves provenance**, not absence of bugs. You still need scanners.",
       "SBOMs are useful even if you don't sign — they let you answer impact questions for an existing image without re-deriving its contents.",
       "Distroless images have no shell. Debugging needs `kubectl debug` with an ephemeral container that *does* have a shell."
@@ -654,7 +654,7 @@
       "**Linux capabilities** — fine-grained slices of root: `NET_BIND_SERVICE`, `NET_ADMIN`, `SYS_ADMIN`, etc. Best practice: **drop ALL** in `securityContext.capabilities` and **add only what's needed**.",
       "**AppArmor / SELinux** — Mandatory Access Control profiles enforced by the kernel. AppArmor is path-based (Debian/Ubuntu); SELinux is label/type-based (RHEL/Fedora).",
       "**Pod-level controls** — `securityContext.runAsNonRoot: true`, `runAsUser`, `readOnlyRootFilesystem: true` (use `emptyDir` for writable scratch), `allowPrivilegeEscalation: false`.",
-      "**Pod Security Admission (PSA) profiles** layer all of these into one switch: `Privileged` / `Baseline` / `Restricted`."
+      "**Pod Security Admission (PSA) profiles** bundle many of these into one switch: `Privileged` / `Baseline` / `Restricted`."
     ],
     "traps": [
       "`Unconfined` seccomp is an active downgrade — never use it in production.",
@@ -685,7 +685,7 @@
     ],
     "traps": [
       "Knative Serving and Knative Eventing are **separate components**. You can install one without the other.",
-      "**KEDA wraps HPA**; it doesn't replace it. The triggers run in KEDA, but the actual scaling happens through HPA under the hood.",
+      "**KEDA wraps HPA**; it doesn't replace it. KEDA itself handles scaling between 0 and 1; from 1 to N the scaling happens through an HPA it manages.",
       "Cold starts are real — a Pod scaled to zero needs to be created, scheduled, and warmed up before serving the first request.",
       "Knative imposes its own routing layer (Activator, Queue Proxy) — that's extra latency and extra components to operate."
     ],
@@ -739,7 +739,7 @@
       "**Conformance** — the **CNCF Certified Kubernetes** program — distros must pass a test suite to use the Kubernetes name."
     ],
     "traps": [
-      "**Deprecation policy** — a stable (GA) API element must be supported for **at least 12 months or 3 minor releases**, whichever is longer. Beta APIs: at least 9 months or 3 releases. Alpha: no guarantees — they can change or vanish in any release.",
+      "**Deprecation policy** — a stable (GA) API version can be marked deprecated but is **never removed within a major version** (v1). Beta APIs: still served for at least **9 months or 3 minor releases** after deprecation, whichever is longer. Alpha: no guarantees — they can change or vanish in any release.",
       "Sandbox does **not** mean unstable in practice — many sandbox projects are widely deployed. The label is about CNCF process maturity, not code quality.",
       "There is no formal upstream LTS for Kubernetes. 'My distro supports v1.X for 3 years' is your distro's contract, not Kubernetes'.",
       "Conformance testing covers behavior, not features — a conformant cluster can still be opinionated (e.g., default StorageClass)."
@@ -875,7 +875,7 @@
     "traps": [
       "*'Which is GitOps?'* → **Argo CD or Flux.** Terraform is IaC, Tekton is CI, Jenkins running `kubectl apply` is push CI/CD. Only the in-cluster pull-reconciler model is GitOps in the OpenGitOps sense.",
       "*'Which is IaC?'* → **Terraform / OpenTofu / Pulumi / CloudFormation / CDK.** Argo CD and Flux are not IaC — they don't provision cloud resources (unless paired with Crossplane).",
-      "**Tekton is not GitOps.** It's a Kubernetes-native CI pipeline framework: pipelines and tasks are CRDs, steps run as Pods. Tekton builds and tests; it doesn't reconcile cluster state from Git.",
+      "**Tekton is not GitOps.** It's a Kubernetes-native CI pipeline framework: pipelines and tasks are CRDs, and each task runs as a Pod. Tekton builds and tests; it doesn't reconcile cluster state from Git.",
       "**Kubernetes itself is provisioned by IaC**, then apps run on it via CI/CD or GitOps. Don't conflate 'the cluster' with 'what's running in the cluster.'"
     ],
     "related": [
