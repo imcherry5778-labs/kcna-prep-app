@@ -1,6 +1,7 @@
 import { T, fontMono } from './theme';
 
-// Very lightweight inline markdown: **bold**, `code`.
+// Very lightweight inline markdown: **bold**, *emphasis*, `code`.
+// Bold and emphasis may contain code.
 export function renderInline(text) {
   if (!text) return null;
   const parts = [];
@@ -12,12 +13,12 @@ export function renderInline(text) {
   while (rest.length > 0) {
     const boldMatch = rest.match(/^(.*?)\*\*([^*]+)\*\*/s);
     const codeMatch = rest.match(/^(.*?)`([^`]+)`/s);
+    const emMatch = rest.match(/^(.*?)(?<![*\w])\*([^\s*](?:[^*]*[^\s*])?)\*(?![*\w])/s);
 
-    let next = null;
-    if (boldMatch && codeMatch) {
-      next = boldMatch[1].length <= codeMatch[1].length ? { type: 'b', m: boldMatch } : { type: 'c', m: codeMatch };
-    } else if (boldMatch) next = { type: 'b', m: boldMatch };
-    else if (codeMatch) next = { type: 'c', m: codeMatch };
+    // Whichever starts first wins, so a `*` inside code stays a plain asterisk.
+    const next = [{ type: 'b', m: boldMatch }, { type: 'c', m: codeMatch }, { type: 'e', m: emMatch }]
+      .filter(x => x.m)
+      .sort((a, b) => a.m[1].length - b.m[1].length)[0];
 
     if (!next) {
       push(rest);
@@ -27,7 +28,9 @@ export function renderInline(text) {
     const [full, before, inner] = next.m;
     if (before) push(before);
     if (next.type === 'b') {
-      parts.push(<strong key={key++} style={{ color: T.text, fontWeight: 600 }}>{inner}</strong>);
+      parts.push(<strong key={key++} style={{ color: T.text, fontWeight: 600 }}>{renderInline(inner)}</strong>);
+    } else if (next.type === 'e') {
+      parts.push(<em key={key++}>{renderInline(inner)}</em>);
     } else {
       parts.push(
         <code key={key++} style={{
