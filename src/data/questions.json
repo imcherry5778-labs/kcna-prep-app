@@ -204,7 +204,7 @@
       "A fixed external IP address for every Service"
     ],
     "correct": 1,
-    "expl": "Ingress defines rules (hosts, paths) routing external HTTP traffic to Services. It requires an Ingress controller (nginx, Traefik, HAProxy, etc.) to actually implement them — Ingress resources alone do nothing.",
+    "expl": "Ingress defines rules (hosts, paths) routing external HTTP traffic to Services. It requires an Ingress controller (nginx, Traefik, HAProxy, etc.) to actually implement them — Ingress resources alone do nothing. The Ingress API is stable but frozen; new features go into the Gateway API.",
     "d": "k8s",
     "src": "curated",
     "id": "q0015"
@@ -294,12 +294,12 @@
     "id": "q0021"
   },
   {
-    "q": "A CronJob creates:",
+    "q": "Each time its schedule is due, a CronJob creates a new:",
     "opts": [
-      "A ReplicaSet",
-      "A StatefulSet",
-      "Jobs on a time-based schedule",
-      "A Deployment"
+      "ReplicaSet",
+      "StatefulSet",
+      "Job",
+      "Deployment"
     ],
     "correct": 2,
     "expl": "CronJob → schedule (cron syntax) → Job → Pod. Each scheduled firing spawns a Job that runs to completion.",
@@ -562,13 +562,13 @@
   {
     "q": "Core principles of the Twelve-Factor App include:",
     "opts": [
-      "Sharing a single database across all services to keep data consistent",
-      "Config in environment variables, backing services as attached resources, stateless processes",
-      "Tightly coupling the build and run stages so the same artifact behaves identically",
-      "Storing session state in process memory for low-latency access"
+      "Sharing one database across all services for consistency",
+      "Keeping config in the environment and processes stateless",
+      "Building the artifact again for each environment it runs in",
+      "Storing session state in process memory for fast access"
     ],
     "correct": 1,
-    "expl": "Twelve-Factor is a SaaS methodology. Key factors: III. Config in env, IV. Backing services as attached resources, VI. Stateless processes, V. Strict separation of build/release/run, XI. Logs as event streams. Sharing one database violates IV (services should be swappable resources, not a shared substrate). Coupling build and run inverts factor V — they must be cleanly separated. Session state in process memory violates VI — processes must be stateless so any instance can serve any request.",
+    "expl": "Twelve-Factor is a SaaS methodology. Key factors: III. Config in env, IV. Backing services as attached resources, VI. Stateless processes, V. Strict separation of build/release/run, XI. Logs as event streams. Sharing one database violates IV (services should be swappable resources, not a shared substrate). Rebuilding for each environment breaks factor V — one build is combined with each environment's config to make a release. Session state in process memory violates VI — processes must be stateless so any instance can serve any request.",
     "d": "arch",
     "src": "curated",
     "id": "q0041"
@@ -576,10 +576,10 @@
   {
     "q": "Serverless (FaaS) means:",
     "opts": [
-      "A deployment model where developers package and manage their own container runtime",
-      "A model where developers don't manage infra; the platform provisions compute on demand and can scale to zero",
-      "An architecture where each function runs in its own dedicated VM that stays running",
-      "A pattern where application code is executed only on edge devices near the user"
+      "A model where developers manage their own runtime",
+      "A model where the platform runs code only when it is needed",
+      "A model where each function has a VM that stays running",
+      "A model where code runs only on edge devices near the user"
     ],
     "correct": 1,
     "expl": "Servers still exist — they are just the provider's problem. You pay per execution rather than for idle capacity, and scale-to-zero is a defining property. Examples: AWS Lambda, Knative, OpenFaaS. Developers do not package or manage the runtime, a VM that stays running per function would defeat the elasticity and billing model, and running code near the user is edge computing, a related but distinct concept.",
@@ -604,13 +604,13 @@
   {
     "q": "A service mesh primarily provides:",
     "opts": [
-      "Image storage",
-      "Service-to-service mTLS, observability, and traffic management via sidecar proxies",
-      "Cluster autoscaling",
-      "GitOps deployments"
+      "Routing of HTTP requests from outside the cluster",
+      "mTLS, telemetry, and traffic control between services",
+      "IP addresses and packet routing for new pods",
+      "DNS names and virtual IPs for groups of pods"
     ],
     "correct": 1,
-    "expl": "Meshes (Istio, Linkerd, Consul, Kuma) inject a sidecar proxy (usually Envoy) into each pod. The proxy handles mTLS, retries, circuit breaking, traffic splitting, and emits telemetry — all without app code changes.",
+    "expl": "Meshes (Istio, Linkerd, Consul, Kuma) put a proxy in the path between services, traditionally as a sidecar in each pod (often Envoy; Linkerd has its own). The proxy handles mTLS, retries, circuit breaking, and traffic splitting, and emits telemetry — all without app code changes. Some meshes also run without sidecars, such as Istio's ambient mode. External HTTP routing is Ingress or the Gateway API, pod IPs come from the CNI plugin, and stable names and virtual IPs come from Services.",
     "d": "arch",
     "src": "curated",
     "id": "q0044"
@@ -618,10 +618,10 @@
   {
     "q": "Site Reliability Engineering (SRE) treats operations as:",
     "opts": [
-      "A role focused exclusively on incident response and on-call rotations",
-      "A software engineering discipline that uses error budgets and SLOs to balance reliability and feature velocity",
-      "A methodology that merges all developers and operators into a single undifferentiated team",
-      "A framework for outsourcing operations to a managed service provider"
+      "A role focused only on incident response and on-call duty",
+      "An engineering discipline guided by SLOs and error budgets",
+      "A method for merging developers and operators into one team",
+      "A framework for outsourcing operations to a provider"
     ],
     "correct": 1,
     "expl": "SRE was formalized at Google. Its defining ideas are SLOs (measurable reliability targets) and error budgets (100% − SLO) — when the budget is burned, feature work pauses until reliability recovers. SRE is much more than on-call work. Merging developers and operators into one team is one cultural variant of DevOps, not SRE specifically. Outsourcing is the opposite — SRE invests engineering effort internally.",
@@ -716,10 +716,10 @@
   {
     "q": "Prometheus is primarily:",
     "opts": [
-      "A distributed tracing system",
-      "A log aggregation system",
-      "A time-series database with a pull-based monitoring and alerting model",
-      "A service mesh"
+      "A distributed tracing backend with a web UI",
+      "A log aggregation and search system",
+      "A metrics monitoring and alerting system",
+      "A dashboard tool for many data sources"
     ],
     "correct": 2,
     "expl": "Prometheus (CNCF graduated) scrapes HTTP metrics endpoints at intervals, stores them in a TSDB, and queries them with PromQL. Alertmanager handles routing. It is the de facto K8s metrics standard.",
@@ -730,7 +730,7 @@
   {
     "q": "What is OpenTelemetry?",
     "opts": [
-      "A vendor-neutral observability framework (APIs, SDKs, collectors) for metrics, logs, and traces",
+      "A vendor-neutral framework for generating and exporting telemetry",
       "A time-series database and metrics backend that replaces Prometheus",
       "A log aggregation agent that ships container stdout to cloud storage",
       "A distributed tracing UI for visualizing service dependency graphs"
@@ -1069,7 +1069,7 @@
     "opts": [
       "To run the container runtime interface",
       "To schedule Pods across available nodes",
-      "To provide reliable, distributed storage for cluster state and configuration",
+      "To store cluster state and configuration",
       "To manage network policies and ingress rules",
       "To execute health checks against running containers"
     ],
@@ -1203,10 +1203,10 @@
     "q": "What is the primary goal of the Open Container Initiative (OCI)?",
     "opts": [
       "To create a commercial container platform",
-      "To define open standards around container formats and runtime",
+      "To define image and runtime specifications",
       "To manage the Kubernetes source code repository",
-      "To develop container networking plugins (CNI)",
-      "To provide free container image hosting"
+      "To develop plugins for container networking",
+      "To provide free hosting of container images"
     ],
     "correct": 1,
     "expl": "OCI aims to establish common, open, minimal standards for container image formats and container runtime execution to ensure interoperability and prevent fragmentation in the container ecosystem.",
@@ -1368,7 +1368,7 @@
     "q": "How does the kube-scheduler handle Pods with defined affinity rules?",
     "opts": [
       "It ignores them if resource requests cannot be met.",
-      "It ranks them above resource requests when choosing a node.",
+      "It ranks them above the Pod's resource requests.",
       "It applies them in both the filtering and scoring phases.",
       "It leaves them to the kubelet on the chosen node.",
       "It processes rules between Pods, but not rules for nodes."
@@ -1624,7 +1624,7 @@
     "opts": [
       "By automatically applying security patches to container images.",
       "By using AI to predict and prevent application failures.",
-      "By restarting or replacing instances that fail.",
+      "By restarting or replacing application instances that fail.",
       "By giving developers detailed debugging tools for their code.",
       "By load balancing traffic away from nodes with high CPU usage."
     ],
@@ -1697,10 +1697,10 @@
   {
     "q": "What is the primary function of a StorageClass in Kubernetes?",
     "opts": [
-      "To directly provide storage to a Pod.",
-      "To define different \"classes\" or types of storage for dynamic provisioning.",
+      "To attach an existing storage volume directly to a Pod.",
+      "To describe a type of storage for dynamic provisioning.",
       "To claim a specific PersistentVolume for use.",
-      "To backup and restore data from PersistentVolumes.",
+      "To back up and restore data from PersistentVolumes.",
       "To limit the amount of storage a namespace can consume."
     ],
     "correct": 1,
@@ -1727,11 +1727,11 @@
   {
     "q": "What is the significance of the dockershim component being removed from Kubernetes starting from v1.24?",
     "opts": [
-      "Kubernetes no longer supports Docker-formatted container images.",
-      "Developers must use a different command-line tool instead of docker build.",
-      "The kubelet now needs a runtime that implements CRI.",
-      "All existing Docker containers must be rebuilt using a new OCI tool.",
-      "Pods can no longer contain more than one container."
+      "Images built with Docker have to be converted before use.",
+      "Developers build images with crictl instead of docker.",
+      "The kubelet needs a container runtime that implements CRI.",
+      "Nodes run containers directly, without a separate runtime.",
+      "Pods run one container each instead of several."
     ],
     "correct": 2,
     "expl": "The removal of dockershim means Kubernetes no longer has built-in direct support for the Docker Engine as a runtime. Instead, it relies on runtimes that implement the Container Runtime Interface (CRI), such as containerd (which Docker itself uses) or CRI-O. Docker images still work.",
@@ -1804,7 +1804,7 @@
     "opts": [
       "It's a full-fledged container orchestrator.",
       "It provides a command-line tool for building OCI-compliant images.",
-      "It's a low-level OCI runtime responsible for spawning and running containers.",
+      "It's a low-level OCI runtime that starts containers.",
       "It's a CNI plugin for configuring Pod networking.",
       "It's a distributed key-value store for container metadata."
     ],
@@ -1835,8 +1835,8 @@
       "L4 TCP/UDP load balancing for internal services.",
       "HTTP/S routing from outside to Services by host and path.",
       "Network isolation between Pods within the same namespace.",
-      "Dynamic provisioning of persistent storage for web servers.",
-      "A CNI plugin implementation for advanced networking features."
+      "Dynamic provisioning of storage for web servers.",
+      "A CNI plugin implementation for advanced networking."
     ],
     "correct": 1,
     "expl": "Ingress objects manage external access to in-cluster Services, typically over HTTP and HTTPS. They provide L7 features such as host-based routing (e.g., foo.example.com) and path-based routing (e.g., example.com/bar), along with TLS termination. An Ingress controller (such as NGINX, Traefik, or a cloud provider's controller) actually implements the routing rules defined by Ingress resources.",
@@ -2267,11 +2267,11 @@
   {
     "q": "What is the fundamental characteristic of a \"Serverless\" computing model from the developer's perspective?",
     "opts": [
-      "The complete absence of servers in the underlying infrastructure.",
-      "The ability to run code without managing or provisioning underlying servers or infrastructure.",
-      "The use of specialized hardware accelerators for function execution.",
-      "A pricing model based solely on CPU cycles consumed.",
-      "The requirement to write code only in specific languages like Node.js or Python."
+      "The underlying infrastructure contains no servers.",
+      "Code runs without the developer managing servers.",
+      "Functions run on specialized hardware accelerators.",
+      "Pricing depends only on the CPU cycles consumed.",
+      "Code has to be written in Node.js or Python."
     ],
     "correct": 1,
     "expl": "Serverless abstracts away the underlying infrastructure (servers, OS, patching). Developers provide code/functions, and the platform handles provisioning, scaling, and management needed to run that code, often triggered by events.",
@@ -2283,10 +2283,10 @@
     "q": "What is the primary role of the Cloud Native Computing Foundation (CNCF)?",
     "opts": [
       "To develop and sell commercial distributions of Kubernetes.",
-      "To define and enforce specific implementation details for cloud provider services.",
-      "To host and nurture open source projects, fostering collaboration in the cloud native ecosystem.",
+      "To define implementation details for cloud provider services.",
+      "To host and support vendor-neutral open source projects.",
       "To directly manage the development lifecycle of the Linux kernel.",
-      "To certify individual developers as cloud native experts through exams only."
+      "To certify the data centers of cloud providers for security."
     ],
     "correct": 2,
     "expl": "CNCF provides a neutral home for critical open source projects (like Kubernetes, Prometheus, Envoy), offering governance, marketing, and community support to promote the adoption of cloud native technologies.",
@@ -2295,11 +2295,11 @@
     "id": "q0158"
   },
   {
-    "q": "In a typical cloud native environment, which persona is primarily focused on building and maintaining the underlying platform (e.g., Kubernetes cluster) itself?",
+    "q": "In a typical cloud native environment, which persona is primarily focused on building and maintaining the shared Kubernetes clusters that other teams use?",
     "opts": [
       "Application Developer",
       "End User",
-      "Platform Engineer / Operator / SRE",
+      "Platform Engineer",
       "Data Scientist",
       "Business Analyst"
     ],
@@ -2314,7 +2314,7 @@
     "opts": [
       "Historical resource usage patterns over weeks.",
       "The number of nodes currently available in the cluster.",
-      "Observed metrics like CPU utilization, memory usage, or custom metrics from Pods.",
+      "Observed metrics of the Pods, such as CPU utilization.",
       "The declared priorityClassName of the Pods.",
       "The size of the container images being used."
     ],
@@ -2327,14 +2327,14 @@
   {
     "q": "Which statement best describes Functions-as-a-Service (FaaS), a common implementation of serverless?",
     "opts": [
-      "A platform for running long-lived, stateful applications with persistent connections.",
-      "An architecture where applications are decomposed into large, independently deployable services.",
-      "A model for executing stateless, event-triggered code functions without managing server infrastructure.",
-      "A service that automatically converts monolithic applications into containerized microservices.",
+      "A platform for long-running stateful applications with persistent connections.",
+      "An architecture that splits applications into independently deployable services.",
+      "A model for running event-triggered functions without managing servers.",
+      "A service that converts monolithic applications into microservices.",
       "A managed Kubernetes offering from a cloud provider."
     ],
     "correct": 2,
-    "expl": "FaaS platforms (like AWS Lambda, Google Cloud Functions, Knative Serving) are optimized for running small, stateless pieces of code (functions) in response to events (e.g., HTTP requests, queue messages, file uploads), abstracting away the underlying execution environment.",
+    "expl": "FaaS platforms (like AWS Lambda, Google Cloud Functions, Knative Functions) are optimized for running small, stateless pieces of code (functions) in response to events (e.g., HTTP requests, queue messages, file uploads), abstracting away the underlying execution environment.",
     "d": "arch",
     "src": "prep",
     "id": "q0161"
@@ -2344,9 +2344,9 @@
     "opts": [
       "The project is no longer actively maintained or supported by the CNCF.",
       "The project has just been accepted into the CNCF Sandbox stage.",
-      "The project has demonstrated widespread adoption, stability, and strong governance.",
+      "The project has proven its adoption, stability, and governance.",
       "The project is mandated for use by all CNCF member companies.",
-      "The project's source code has been formally verified for security flaws."
+      "The project's code has been formally verified to have no flaws."
     ],
     "correct": 2,
     "expl": "Graduation is the highest maturity level for CNCF projects. It signifies that a project is mature, widely used in production, has healthy community dynamics, strong governance, and meets CNCF's criteria for stability and ecosystem impact.",
@@ -2355,16 +2355,16 @@
     "id": "q0162"
   },
   {
-    "q": "Which persona is most likely to interact directly with kubectl daily to deploy, troubleshoot, and manage applications running on the Kubernetes platform?",
+    "q": "Which persona uses kubectl mainly to deploy, troubleshoot, and manage their own microservices on a cluster that someone else runs?",
     "opts": [
-      "Platform Operator managing the cluster infrastructure.",
-      "Application Developer deploying and managing their specific microservices.",
-      "End User accessing the application through a web browser.",
-      "CNCF maintainer reviewing project proposals.",
-      "Security auditor reviewing RBAC policies."
+      "Platform Operator",
+      "Application Developer",
+      "End User",
+      "CNCF Project Maintainer",
+      "Security Auditor"
     ],
     "correct": 1,
-    "expl": "While Operators also use kubectl, Application Developers are typically the primary users interacting with the Kubernetes API via kubectl to manage the lifecycle of their applications (Deployments, Services, ConfigMaps, etc.) deployed onto the platform provided by Operators.",
+    "expl": "Application Developers use kubectl against the Kubernetes API to manage the lifecycle of their own workloads (Deployments, Services, ConfigMaps, etc.). Platform Operators also use kubectl, but mainly to run the cluster and its shared components.",
     "d": "arch",
     "src": "prep",
     "id": "q0163"
@@ -2402,29 +2402,29 @@
   {
     "q": "What distinguishes serverless platforms (like Knative or FaaS) from traditional Platform-as-a-Service (PaaS) regarding scaling?",
     "opts": [
-      "PaaS cannot scale automatically; Serverless can.",
+      "Serverless can scale by itself; PaaS needs an operator to do it.",
       "Serverless can scale idle apps to zero; PaaS often keeps one running.",
-      "PaaS scales based on node count; Serverless scales based on function memory size.",
-      "Serverless platforms only support vertical scaling; PaaS supports horizontal scaling.",
-      "PaaS requires manual intervention for all scaling operations."
+      "Serverless scales by function memory size; PaaS scales by node count.",
+      "Serverless scales vertically; PaaS scales horizontally.",
+      "Serverless needs capacity set in advance; PaaS adjusts it live."
     ],
     "correct": 1,
-    "expl": "A key characteristic of many serverless platforms is the ability to scale down the number of running instances to zero when there are no incoming requests, reducing costs for idle applications. Traditional PaaS offerings often require at least one instance to be running continuously.",
+    "expl": "A key characteristic of many serverless platforms is the ability to scale down the number of running instances to zero when there are no incoming requests, reducing costs for idle applications. Traditional PaaS offerings often require at least one instance to be running continuously. PaaS can often autoscale as well, but usually not down to zero.",
     "d": "arch",
     "src": "prep",
     "id": "q0166"
   },
   {
-    "q": "What is the role of a CNCF Special Interest Group (SIG) or Technical Advisory Group (TAG)?",
+    "q": "What is the role of a CNCF Technical Advisory Group (TAG)?",
     "opts": [
       "To directly employ developers working on CNCF projects.",
       "To provide commercial support contracts for CNCF software.",
-      "To provide technical leadership and coordinate efforts within specific domains or projects.",
+      "To advise the TOC and projects within a technical domain.",
       "To vote on which projects should be accepted into the CNCF Sandbox.",
       "To manage the financial budget of the CNCF."
     ],
     "correct": 2,
-    "expl": "SIGs (often within projects like Kubernetes) and TAGs (across the CNCF landscape) are groups focused on specific technical areas (e.g., TAG Security, TAG Storage, Kubernetes SIG-Network). They provide expertise, guidance, review designs, and coordinate work within their respective domains.",
+    "expl": "TAGs support the CNCF's Technical Oversight Committee (TOC): they bring together experts for one technical domain, such as TAG Security and Compliance or TAG Infrastructure, publish guidance, and help projects. Voting on projects is the TOC's job, and the Governing Board manages the budget. TAGs were originally called SIGs; Kubernetes still uses the name Special Interest Group (SIG) for its own groups, e.g., SIG Network.",
     "d": "arch",
     "src": "prep",
     "id": "q0167"
@@ -2433,9 +2433,9 @@
     "q": "An Application Developer using a cloud native platform is primarily concerned with which of the following?",
     "opts": [
       "Managing etcd backups and restores for the cluster.",
-      "Writing application code, defining deployment manifests, and configuring CI/CD pipelines.",
+      "Writing application code and its deployment manifests.",
       "Patching the operating system on the cluster nodes.",
-      "Configuring the CNI plugin for optimal network performance.",
+      "Configuring the CNI plugin for network performance.",
       "Selecting the physical hardware for the worker nodes."
     ],
     "correct": 1,
@@ -2447,11 +2447,11 @@
   {
     "q": "The Container Storage Interface (CSI) standard allows Kubernetes to support various storage systems. What is the main benefit of this standardization?",
     "opts": [
-      "It guarantees all CSI-compliant storage has the same performance characteristics.",
-      "It allows storage vendors to add support without modifying core Kubernetes code.",
-      "It eliminates the need for PersistentVolumes and PersistentVolumeClaims.",
-      "It provides a built-in data encryption layer for all storage types.",
-      "It defines the optimal way to structure data within a volume."
+      "It gives CSI-compliant storage systems the same performance.",
+      "It lets storage vendors add support without changing Kubernetes code.",
+      "It replaces PersistentVolumes and PersistentVolumeClaims with drivers.",
+      "It adds an encryption layer to the different storage types.",
+      "It defines how applications structure data within a volume."
     ],
     "correct": 1,
     "expl": "CSI provides a standard API for storage plugins. This decouples storage provider implementations from the core Kubernetes code, allowing vendors to develop drivers independently and enabling Kubernetes users to leverage a wide variety of storage backends consistently.",
@@ -2477,14 +2477,14 @@
   {
     "q": "What does \"event-driven\" architecture, often associated with serverless functions, mean?",
     "opts": [
-      "Applications must be written using event sourcing patterns.",
+      "Applications store their state as a sequence of events.",
       "Code runs in response to events such as an uploaded file.",
-      "The platform uses events internally for scheduling, hidden from the user.",
-      "All application state must be stored within the event payload.",
-      "Only asynchronous communication patterns can be used."
+      "The platform records its internal scheduling as events.",
+      "Components share one database and poll it for changes.",
+      "Functions run on a fixed schedule defined by the user."
     ],
     "correct": 1,
-    "expl": "In an event-driven model, components react to events. Serverless functions are often designed this way: an event occurs (like an API call, a file upload, a database change), and the platform triggers the corresponding function to process that event.",
+    "expl": "In an event-driven model, components react to events. Serverless functions are often designed this way: an event occurs (like an API call, a file upload, a database change), and the platform triggers the corresponding function to process that event. Storing state as a sequence of events is event sourcing, a separate pattern.",
     "d": "arch",
     "src": "prep",
     "id": "q0171"
@@ -2522,10 +2522,10 @@
   {
     "q": "Why is the standardization provided by specifications like CRI (Container Runtime Interface) important for Platform Operators/SREs?",
     "opts": [
-      "It allows them to use docker build commands to manage runtime configuration.",
-      "It simplifies the process of writing application code for developers.",
-      "It gives them flexibility to choose/swap runtimes without disrupting Kubernetes functionality.",
-      "It guarantees that all container runtimes will have identical performance.",
+      "It lets them manage the runtime with docker build commands.",
+      "It simplifies writing application code for developers.",
+      "It lets them change the runtime without changing Kubernetes.",
+      "It guarantees that all runtimes perform identically.",
       "It eliminates the need for managing worker nodes."
     ],
     "correct": 2,
@@ -2567,11 +2567,11 @@
   {
     "q": "What is the significance of the CNCF Landscape (landscape.cncf.io)?",
     "opts": [
-      "It's the official source code repository for all CNCF projects.",
-      "It's a legally binding contract defining how member companies must use CNCF software.",
-      "It provides an interactive map categorizing and organizing projects within the cloud native ecosystem.",
-      "It's the primary tool used for deploying applications to Kubernetes clusters.",
-      "It's a real-time dashboard showing the operational status of CNCF projects."
+      "It is the source code repository of all CNCF projects.",
+      "It is a contract on how members must use CNCF software.",
+      "It is a categorized map of cloud native projects and products.",
+      "It is a tool for deploying applications to Kubernetes clusters.",
+      "It is a live dashboard of the operational status of CNCF projects."
     ],
     "correct": 2,
     "expl": "The CNCF Landscape is a vital resource that attempts to map the vast cloud native ecosystem, organizing projects and products into categories (e.g., database, scheduling, observability). It helps users navigate the available tools and understand the relationships between them.",
@@ -2582,11 +2582,11 @@
   {
     "q": "Consider the interaction between Application Developers and Platform Operators. What is a key aspect of their relationship in a healthy cloud native culture?",
     "opts": [
-      "Operators dictate the exact programming languages developers must use.",
-      "Developers have unrestricted root access to all cluster nodes for debugging.",
-      "Operators offer a reliable platform that developers use by self-service.",
-      "Developers are solely responsible for patching the Kubernetes control plane.",
-      "Operators manually review every line of application code before deployment."
+      "Operators choose the programming language for each application.",
+      "Developers have root access to the cluster nodes for debugging.",
+      "Operators offer a platform that developers use by self-service.",
+      "Developers patch the Kubernetes control plane between releases.",
+      "Operators review the application code before each deployment."
     ],
     "correct": 2,
     "expl": "A successful cloud native environment relies on a clear separation of concerns and collaboration. Operators provide a stable, automated platform with self-service capabilities, while Developers consume the platform services to build, deploy, and run their applications efficiently.",
@@ -2597,11 +2597,11 @@
   {
     "q": "The existence of multiple CNI (Container Network Interface) plugins (e.g., Calico, Flannel, Cilium) demonstrates what benefit of open standards?",
     "opts": [
-      "That CNI guarantees identical features across all network plugins.",
-      "That network configuration in Kubernetes is overly complex.",
+      "That CNI gives all network plugins the same features.",
+      "That the network configuration of Kubernetes is complex.",
       "That a standard leaves room for different implementations.",
-      "That CNI plugins are only developed by the CNCF itself.",
-      "That network plugins are the least stable part of Kubernetes."
+      "That the CNCF develops the network plugins itself.",
+      "That network plugins are an unstable part of Kubernetes."
     ],
     "correct": 2,
     "expl": "The CNI specification standardizes the contract between a container runtime/orchestrator and a network plugin, but it deliberately leaves the implementation open. That is why projects like Calico, Flannel, and Cilium can coexist and differentiate on features such as policy enforcement, eBPF data planes, encryption, or performance, giving users choice while preserving interoperability.",
@@ -2627,11 +2627,11 @@
   {
     "q": "Which is NOT a typical characteristic often associated with serverless architectures (especially FaaS)?",
     "opts": [
-      "Stateless function execution (state managed externally).",
-      "Short-lived execution durations for functions.",
-      "Built-in requirement for managing complex state within the function instance itself.",
-      "Event-driven triggers (e.g., HTTP, queues, storage events).",
-      "Automatic scaling based on demand (including scale-to-zero)."
+      "Small deployment units built around a single task.",
+      "Short-lived execution of each function call.",
+      "State kept inside the function instance between calls.",
+      "Event-driven triggers such as queues or HTTP requests.",
+      "Automatic scaling based on demand, including to zero."
     ],
     "correct": 2,
     "expl": "Serverless functions are typically designed to be stateless. State should be managed externally (e.g., in databases, caches, storage services) because function instances can be created and destroyed frequently, and requests might be served by different instances with no shared memory.",
@@ -2657,11 +2657,11 @@
   {
     "q": "A key responsibility of a Platform Operator/SRE is managing the \"control plane\" of the cloud native platform. What does this typically entail?",
     "opts": [
-      "Developing the user interface for business applications.",
-      "Ensuring the availability, performance, and security of Kubernetes core components (API server, etcd, etc.).",
-      "Writing unit tests for application microservices.",
+      "Rotating the passwords used by business applications.",
+      "Keeping the API server, etcd, and controllers healthy.",
+      "Choosing replica counts for the application microservices.",
       "Defining the product roadmap for end-user features.",
-      "Onboarding new application development teams."
+      "Writing Dockerfiles for the development teams."
     ],
     "correct": 1,
     "expl": "The control plane (e.g., Kubernetes API server, scheduler, controller manager, etcd) is the brain of the platform. Operators are responsible for its installation, configuration, upgrades, security, monitoring, and ensuring its overall health and reliability.",
@@ -2670,16 +2670,16 @@
     "id": "q0183"
   },
   {
-    "q": "What problem does the Service Mesh Interface (SMI) specification aim to address?",
+    "q": "What problem did the Service Mesh Interface (SMI) specification, archived by the CNCF in 2023, aim to address?",
     "opts": [
       "The lack of service mesh options available for Kubernetes.",
       "The difficulty in installing service mesh control planes.",
-      "The need for a standard interface for interacting with different service meshes on Kubernetes.",
+      "The lack of a common API for the different service meshes.",
       "The inability of service meshes to handle non-HTTP traffic.",
       "The high performance overhead associated with service mesh sidecars."
     ],
     "correct": 2,
-    "expl": "SMI aims to provide a standard set of APIs for common service mesh functionalities (like traffic splitting, metrics, access control) on Kubernetes. This allows users and tool builders to interact with different service mesh implementations (like Istio, Linkerd, Consul) in a more portable way. Note: the CNCF archived SMI in 2023, and that work continues in the Gateway API (GAMMA).",
+    "expl": "SMI defined a standard set of Kubernetes APIs for common service mesh functions (traffic splitting, metrics, access control), so that users and tool builders could work with different meshes (such as Linkerd, Consul, or Istio through an adapter) in a portable way. The CNCF archived SMI in 2023, and that work continues in the Gateway API (GAMMA).",
     "d": "arch",
     "src": "prep",
     "id": "q0184"
@@ -2702,14 +2702,14 @@
   {
     "q": "What is a potential drawback or challenge associated with serverless FaaS architectures compared to traditional long-running services?",
     "opts": [
-      "Significantly higher infrastructure costs when constantly busy.",
-      "Difficulty in achieving automatic scaling.",
-      "Lack of support for common programming languages.",
-      "Cold starts (latency introduced when invoking an idle function).",
-      "Inability to integrate with other cloud services."
+      "Manual capacity planning before each traffic peak.",
+      "No way to run more than one copy of a function.",
+      "Operating system patches that developers must apply.",
+      "Extra latency when an idle function is invoked.",
+      "Charges for idle capacity between requests."
     ],
     "correct": 3,
-    "expl": "Cold starts occur when a function has been idle and the platform must provision a new execution environment (container, runtime, code load, dependency initialization) before invoking the handler. This setup adds latency to the first request, which can be problematic for latency-sensitive workloads. Long-running services avoid this because their process is already warm and ready to serve requests.",
+    "expl": "This delay is called a cold start. It occurs when a function has been idle and the platform must provision a new execution environment (container, runtime, code load, dependency initialization) before invoking the handler. This setup adds latency to the first request, which can be problematic for latency-sensitive workloads. Long-running services avoid this because their process is already warm and ready to serve requests. Scaling, patching, and idle capacity are handled by the platform, although FaaS can cost more than a long-running service under constant high load.",
     "d": "arch",
     "src": "prep",
     "id": "q0186"
@@ -2717,11 +2717,11 @@
   {
     "q": "Who is the primary consumer/beneficiary of a well-maintained internal cloud native platform built by Platform Engineers?",
     "opts": [
-      "The CNCF governing board.",
-      "End users accessing the company's external website.",
-      "Application Development teams building and deploying services.",
-      "Competing companies in the same industry.",
-      "The company's finance department managing cloud spend."
+      "The CNCF projects that the platform is based on.",
+      "Visitors of the company's public website.",
+      "Application teams that build and run services.",
+      "Vendors of the underlying cloud services.",
+      "The finance department that tracks cloud spend."
     ],
     "correct": 2,
     "expl": "The main goal of building an internal platform (often based on Kubernetes and other cloud native tools) is to enable Application Development teams to deliver business value (features, applications) faster, more reliably, and more efficiently by abstracting away infrastructure complexity.",
@@ -2732,9 +2732,9 @@
   {
     "q": "What is the value proposition of having a standardized interface like CSI (Container Storage Interface) for Application Developers?",
     "opts": [
-      "They need to learn the specific API of every storage vendor their platform might use.",
-      "They can request and consume storage using consistent Kubernetes objects (PVC) regardless of the backend.",
-      "They are responsible for writing and maintaining CSI drivers for their applications.",
+      "They learn the specific API of each storage vendor.",
+      "They can request storage through PVCs whatever the backend is.",
+      "They write and maintain the CSI drivers for their applications.",
       "They no longer need to consider storage performance requirements.",
       "They must use hostPath volumes for all persistent data."
     ],
@@ -2794,9 +2794,9 @@
     "opts": [
       "It helps determine the pricing model for the platform.",
       "It ensures the platform only uses CNCF Graduated projects.",
-      "It allows tailoring tools, interfaces, and automation to meet the specific needs and workflows of each role.",
-      "It dictates the programming language used for building the platform itself.",
-      "It's primarily a marketing exercise with little technical impact."
+      "It lets tools and automation fit the needs of each role.",
+      "It decides which programming language the platform is built in.",
+      "It is a marketing exercise with little technical impact."
     ],
     "correct": 2,
     "expl": "Different roles have different needs, priorities, and technical skills. Designing a platform or process with these personas in mind leads to better usability, adoption, and efficiency. For example, developers need easy self-service deployment, while operators need robust monitoring and control.",
@@ -2809,7 +2809,7 @@
     "opts": [
       "Container image formats and runtime execution.",
       "Service mesh configuration and traffic management APIs.",
-      "Generation, collection, and export of telemetry data (traces, metrics, logs).",
+      "Collection and export of traces, metrics, and logs.",
       "Persistent storage provisioning and volume lifecycle management.",
       "User authentication and authorization protocols."
     ],
@@ -2928,10 +2928,10 @@
     "q": "What is a key characteristic of successful open source governance, as promoted by organizations like the CNCF?",
     "opts": [
       "Centralized control by a single sponsoring company.",
-      "Lack of clear processes for contribution or decision-making.",
-      "Transparency, community participation, and clear contribution/leadership paths.",
-      "Frequent changes in project licensing terms.",
-      "Closed-door meetings for all technical decisions."
+      "Contribution rules that are known only to maintainers.",
+      "Open decision-making and clear paths to leadership.",
+      "Voting rights that are sold to the largest sponsors.",
+      "Technical decisions made in closed company meetings."
     ],
     "correct": 2,
     "expl": "Healthy open source projects thrive on transparency in decision-making, clear guidelines for how community members can contribute and potentially grow into leadership roles (maintainers, SIG leads), and active participation from a diverse set of contributors and users.",
@@ -2957,11 +2957,11 @@
   {
     "q": "The rise of cloud native architectures has emphasized \"Immutable Infrastructure\". What does this principle mean in the context of deployments?",
     "opts": [
-      "Infrastructure components are never patched or updated once deployed.",
-      "Deployments are updated by creating new instances (e.g., containers, VMs) rather than modifying existing ones.",
-      "Only specific approved vendors can provide infrastructure components.",
-      "Infrastructure configuration is stored in mutable databases.",
-      "All infrastructure must run in a single availability zone for consistency."
+      "An application keeps its first version after it is deployed.",
+      "Changes are made by replacing instances, not modifying them.",
+      "Approved vendors provide the infrastructure components.",
+      "Running servers are patched in place by automated scripts.",
+      "The infrastructure runs in one zone to stay consistent."
     ],
     "correct": 1,
     "expl": "Immutable Infrastructure treats servers or containers as ephemeral units. Instead of updating an existing instance in-place, you build a new version (e.g., a new container image), deploy new instances based on it, and then decommission the old ones. This leads to more predictable and reliable deployments.",
@@ -3017,11 +3017,11 @@
   {
     "q": "What distinguishes \"observability\" from traditional \"monitoring\"?",
     "opts": [
-      "Monitoring uses dashboards; Observability uses only logs.",
-      "Monitoring focuses on predefined metrics (\"known unknowns\"); Observability aims to infer system state from outputs (\"unknown unknowns\").",
-      "Observability is only applicable to serverless architectures; Monitoring is for VMs.",
+      "Monitoring covers dashboards; Observability covers log storage.",
+      "Monitoring checks for known failures; Observability helps explain unknown ones.",
+      "Monitoring is for virtual machines; Observability is for serverless.",
       "Monitoring relies on pulling metrics; Observability relies on pushing logs.",
-      "Observability replaces the need for alerting systems."
+      "Monitoring sends alerts; Observability replaces them with dashboards."
     ],
     "correct": 1,
     "expl": "Traditional monitoring tracks predefined metrics against thresholds (e.g., did CPU exceed 80%?), focused on failure modes you anticipate in advance ('known unknowns'). Observability aims to answer arbitrary questions about system state from rich telemetry (logs, metrics, traces) without needing to know failure modes ahead of time, helping diagnose 'unknown unknowns' in complex distributed systems.",
@@ -3062,14 +3062,14 @@
   {
     "q": "What are the three main components (pillars) typically associated with observability in cloud-native systems?",
     "opts": [
-      "Performance, Scalability, Reliability",
+      "Latency, Traffic, Errors",
       "Logs, Metrics, Traces",
-      "Containers, Orchestration, Microservices",
-      "Authentication, Authorization, Auditing",
-      "CI/CD, GitOps, Infrastructure-as-Code"
+      "SLIs, SLOs, Error budgets",
+      "Dashboards, Alerts, Reports",
+      "Probes, Events, Audits"
     ],
     "correct": 1,
-    "expl": "Logs (discrete events), Metrics (numeric, aggregatable measurements over time), and Traces (request lifecycle across services) are widely considered the three foundational pillars providing visibility into system behavior.",
+    "expl": "Logs (discrete events), Metrics (numeric, aggregatable measurements over time), and Traces (request lifecycle across services) are widely considered the three foundational pillars providing visibility into system behavior. Latency, traffic, and errors are three of the four golden signals of monitoring (the fourth is saturation), which are usually measured with metrics.",
     "d": "obs",
     "src": "prep",
     "id": "q0210"
@@ -3079,12 +3079,12 @@
     "opts": [
       "To define the alert conditions for firing rules.",
       "To specify the time duration for a query range.",
-      "To add dimensions (key-value pairs) to metrics for filtering, aggregation, and grouping.",
+      "To add dimensions for filtering and grouping.",
       "To configure the scrape interval for specific targets.",
       "To encrypt sensitive information within metric data."
     ],
     "correct": 2,
-    "expl": "Labels are fundamental to Prometheus's data model. They allow metrics with the same name to be differentiated based on attributes like instance, job, service, environment, etc. PromQL uses these labels extensively for selecting and manipulating time series data.",
+    "expl": "Labels are key-value pairs and are fundamental to Prometheus's data model. They allow metrics with the same name to be differentiated based on attributes like instance, job, service, environment, etc. PromQL uses these labels extensively for selecting and manipulating time series data.",
     "d": "obs",
     "src": "prep",
     "id": "q0211"
@@ -3092,9 +3092,9 @@
   {
     "q": "Analyzing which type of observability data would be most effective in identifying inefficient database queries that contribute significantly to application latency and potentially cloud costs?",
     "opts": [
-      "Infrastructure metrics (CPU/Memory usage of the database Pod).",
-      "Distributed traces showing long durations for database spans within application requests.",
-      "Kubernetes event logs for the database deployment.",
+      "CPU and memory metrics of the database Pod.",
+      "Traces that show long database spans within requests.",
+      "Kubernetes events of the database Deployment.",
       "Network flow logs between the application and the database.",
       "Security audit logs from the database server."
     ],
@@ -3108,7 +3108,7 @@
     "q": "What does \"instrumentation\" mean in the context of application observability?",
     "opts": [
       "Automatically installing monitoring agents on application hosts.",
-      "Adding code to an application to generate and export telemetry data (logs, metrics, traces).",
+      "Adding code to an application so that it emits telemetry.",
       "Configuring firewall rules to allow monitoring traffic.",
       "Visualizing telemetry data in dashboards like Grafana.",
       "Writing PromQL queries to analyze application performance."
@@ -3137,11 +3137,11 @@
   {
     "q": "How can tracking resource requests vs. actual usage for Pods help optimize Kubernetes cluster costs?",
     "opts": [
-      "It allows increasing requests to guarantee performance, regardless of cost.",
-      "It helps identify \"stranded capacity\" where allocated resources (requests) are consistently higher than usage, indicating potential savings.",
-      "It determines the best CNI plugin to use for reducing network latency.",
-      "It automatically selects the cheapest cloud provider region for deployment.",
-      "It increases the number of nodes to improve availability."
+      "It shows which requests to raise regardless of cost.",
+      "It reveals capacity that is reserved but not used.",
+      "It shows which CNI plugin causes the least latency.",
+      "It selects the cheapest cloud region for a deployment.",
+      "It adds nodes early so that availability improves."
     ],
     "correct": 1,
     "expl": "Resource requests guarantee capacity but also dictate scheduling and potentially cost (especially with Cluster Autoscaler). If actual usage is consistently far below requests, the allocated resources are wasted (\"stranded capacity\"). Right-sizing requests closer to usage allows better bin-packing and potential node reduction.",
@@ -3303,7 +3303,7 @@
     "opts": [
       "The exact time when the metric last changed value.",
       "The total number of times an event has occurred.",
-      "The distribution of observed values across a set of configurable buckets.",
+      "The distribution of observed values in buckets.",
       "The current status (up/down) of the monitored target.",
       "The geographic location of the monitored instance."
     ],
@@ -3329,13 +3329,13 @@
     "id": "q0227"
   },
   {
-    "q": "Jaeger and Zipkin are open-source tools commonly used in cloud native environments. Which observability pillar are they primarily associated with?",
+    "q": "Jaeger and Zipkin are open-source tools commonly used in cloud native environments. Which type of telemetry do they primarily store and visualize?",
     "opts": [
-      "Metrics aggregation and storage.",
-      "Log collection and analysis.",
-      "Distributed Tracing backend and visualization.",
-      "Alerting and notification routing.",
-      "Service discovery configuration management."
+      "Metrics",
+      "Logs",
+      "Traces",
+      "Profiles",
+      "Events"
     ],
     "correct": 2,
     "expl": "Jaeger and Zipkin are popular open-source distributed tracing systems. They receive trace data (spans) generated by instrumented applications (often using OpenTelemetry or native libraries), store it, and provide UIs for visualizing request traces and analyzing service dependencies and latency.",
@@ -3348,7 +3348,7 @@
     "opts": [
       "To identify the specific metric name being scraped.",
       "To indicate the IP address and port of the scraped target.",
-      "To group targets belonging to the same scrape configuration (e.g., \"kubernetes-pods\").",
+      "To group targets that share the same scrape configuration.",
       "To specify the data center location of the Prometheus server.",
       "To store the timestamp of the last successful scrape."
     ],
@@ -3406,10 +3406,10 @@
   {
     "q": "Tools like Kubecost or OpenCost integrate with Kubernetes and cloud providers primarily to achieve what?",
     "opts": [
-      "To automatically optimize application code for better performance.",
-      "To provide detailed cost allocation, monitoring, and optimization insights specific to Kubernetes workloads.",
-      "To replace the need for Prometheus and Grafana entirely.",
-      "To manage user authentication and RBAC policies within the cluster.",
+      "To optimize application code for better performance.",
+      "To allocate cluster costs to workloads, teams, and namespaces.",
+      "To replace Prometheus and Grafana in the cluster.",
+      "To manage user authentication and RBAC policies in the cluster.",
       "To deploy and manage CNI network plugins."
     ],
     "correct": 1,
@@ -3453,7 +3453,7 @@
     "opts": [
       "To reduce the storage cost of telemetry data.",
       "To allow visualization of metrics in Grafana.",
-      "To provide a more complete context for troubleshooting by connecting related events across signals.",
+      "To follow one problem through several signals.",
       "To replace the need for manual code instrumentation.",
       "To standardize the format of log messages."
     ],
@@ -3466,11 +3466,11 @@
   {
     "q": "What does the Prometheus Query Language (PromQL) primarily operate on?",
     "opts": [
-      "Raw log files stored on disk.",
+      "Raw log lines grouped by application.",
       "Relational database tables containing event data.",
-      "Time series data identified by metric names and key-value labels.",
+      "Time series data with metric names and labels.",
       "Distributed trace spans stored in Jaeger or Zipkin.",
-      "Kubernetes API object definitions (YAML)."
+      "Kubernetes object definitions written in YAML."
     ],
     "correct": 2,
     "expl": "PromQL is specifically designed to query and manipulate the time series data stored in Prometheus's TSDB. Its functions and operators work on vectors (sets) of time series selected using metric names and label matchers.",
@@ -3481,14 +3481,14 @@
   {
     "q": "When evaluating cloud costs, what is a key difference between \"reserved instances\" (RIs) or \"savings plans\" and \"on-demand\" pricing?",
     "opts": [
-      "On-demand instances offer better performance than RIs.",
-      "RIs provide significant discounts in exchange for a commitment to usage (e.g., 1 or 3 years).",
-      "On-demand pricing is only available for serverless functions.",
-      "RIs can only be used for Kubernetes control plane nodes.",
-      "On-demand instances have guaranteed availability; RIs do not."
+      "On-demand instances run on faster hardware than RIs.",
+      "RIs give a discount in return for a longer usage commitment.",
+      "On-demand pricing applies to serverless functions.",
+      "RIs are limited to Kubernetes control plane nodes.",
+      "RIs can be interrupted at short notice; on-demand cannot."
     ],
     "correct": 1,
-    "expl": "Cloud providers offer lower hourly rates for compute resources via RIs or Savings Plans if customers commit to a certain level of usage for a defined term. On-demand pricing offers flexibility but at a higher hourly cost. Usage data from observability helps determine appropriate RI/SP commitments.",
+    "expl": "Cloud providers offer lower hourly rates for compute resources via RIs or Savings Plans if customers commit to a certain level of usage for a defined term (e.g., 1 or 3 years). On-demand pricing offers flexibility but at a higher hourly cost. Usage data from observability helps determine appropriate RI/SP commitments. Instances that can be interrupted at short notice are spot instances.",
     "d": "obs",
     "src": "prep",
     "id": "q0238"
@@ -3512,7 +3512,7 @@
     "q": "What problem does the Prometheus scrape_timeout configuration setting address?",
     "opts": [
       "It limits how long Prometheus waits for Alertmanager to respond.",
-      "It defines the maximum duration Prometheus will wait for a target to respond during a scrape.",
+      "It limits how long Prometheus waits for a target to respond.",
       "It sets the retention period for metrics data in the TSDB.",
       "It controls how often Prometheus reloads its configuration file.",
       "It limits the number of concurrent scrapes Prometheus can perform."
@@ -3571,14 +3571,14 @@
   {
     "q": "Why is monitoring resource limits alongside usage and requests important for cost and stability?",
     "opts": [
-      "Limits directly determine the cost charged by the cloud provider.",
+      "Limits determine the cost charged by the cloud provider.",
       "High limit values guarantee better application performance.",
-      "Frequent throttling due to hitting CPU limits, or OOMKills due to hitting memory limits, indicate potential misconfiguration affecting stability and performance.",
+      "Throttling and OOM kills can reveal limits that are too low.",
       "Limits prevent the Cluster Autoscaler from adding new nodes.",
-      "Limits are only relevant for stateful applications."
+      "Limits reserve capacity for the Pod on its node."
     ],
     "correct": 2,
-    "expl": "Limits enforce resource caps. If a Pod frequently hits its memory limit, it gets OOMKilled (unstable). If it frequently hits its CPU limit, it gets throttled (poor performance). Monitoring these events indicates that limits might be too low, or the application needs optimization, impacting both stability and user experience.",
+    "expl": "Limits enforce resource caps. If a Pod frequently hits its memory limit, it gets OOMKilled (unstable). If it frequently hits its CPU limit, it gets throttled (poor performance). Monitoring these events indicates that limits might be too low, or the application needs optimization, impacting both stability and user experience. Reserving capacity on a node is the job of requests.",
     "d": "obs",
     "src": "prep",
     "id": "q0244"
@@ -3616,8 +3616,8 @@
   {
     "q": "What does \"right-sizing\" mean in the context of Kubernetes resource requests/limits and cost management?",
     "opts": [
-      "Always setting requests and limits to the maximum allowed values.",
-      "Setting requests and limits based on observed application usage patterns to avoid waste.",
+      "Setting requests and limits to the highest allowed values.",
+      "Setting requests and limits to match the observed usage.",
       "Using only the largest available node types in the cluster.",
       "Disabling resource limits entirely for better performance.",
       "Matching resource requests exactly to the node's capacity."
@@ -3676,11 +3676,11 @@
   {
     "q": "What is a primary benefit of adopting standardized telemetry collection like OpenTelemetry?",
     "opts": [
-      "Instrumentation no longer adds performance overhead to applications.",
+      "Applications respond faster because telemetry is compressed.",
       "Observability backends can be changed without re-instrumenting code.",
-      "Dashboards receive automatically generated PromQL queries.",
-      "Logs no longer need rotation or retention policies in the backend.",
-      "Logs, metrics, and traces are all stored and displayed by one tool."
+      "Dashboards receive generated PromQL queries for new services.",
+      "Log files are rotated and archived by the instrumentation.",
+      "Logs, metrics, and traces are stored and displayed by one tool."
     ],
     "correct": 1,
     "expl": "By instrumenting code using the vendor-neutral OpenTelemetry APIs/SDKs, applications can export data in a standard format (OTLP). This data can then be sent to various compatible backends. If the organization decides to change backends, only the export configuration needs updating, not the application code. OpenTelemetry itself does not store or display telemetry.",
@@ -4470,14 +4470,14 @@
   {
     "q": "What core benefit does containerization (e.g., using Docker or containerd) provide for application deployment?",
     "opts": [
-      "Automatic scaling of applications",
-      "Abstraction of the underlying operating system and kernel",
-      "Consistent runtime environment across different machines",
+      "Automatic scaling of applications under load",
+      "A separate kernel for each application instance",
+      "Consistent behavior across different machines",
       "Built-in service discovery and load balancing",
-      "Secure by default inter-container communication"
+      "Encrypted communication between containers"
     ],
     "correct": 2,
-    "expl": "Containers bundle an application with its dependencies, ensuring it runs consistently regardless of the host environment, solving \"it works on my machine\" problems.",
+    "expl": "Containers bundle an application with its dependencies, ensuring it runs consistently regardless of the host environment, solving \"it works on my machine\" problems. Containers on one host share its kernel; separate kernels are a property of virtual machines.",
     "d": "k8s",
     "src": "prep",
     "id": "q0304"
@@ -4500,11 +4500,11 @@
   {
     "q": "Why is container orchestration essential for managing microservices at scale?",
     "opts": [
-      "It generates the communication code between microservices",
-      "It automatically converts monolithic apps to microservices",
+      "It generates the code for calls between services",
+      "It converts monolithic apps to microservices",
       "It handles service discovery, scaling, and self-healing",
-      "It stores the logs of all microservices centrally by default",
-      "It guarantees that every deployment has zero downtime"
+      "It stores the logs of microservices centrally",
+      "It removes the risk of downtime from deployments"
     ],
     "correct": 2,
     "expl": "Orchestrators like Kubernetes automate complex tasks like service discovery, load balancing, scaling based on demand, and self-healing, which are crucial for managing a distributed microservices architecture.",
@@ -4573,16 +4573,16 @@
     "id": "q0310"
   },
   {
-    "q": "A stateful application requires storage that persists even if its Pod is rescheduled to another Node. Which Kubernetes objects are essential for this?",
+    "q": "A stateful application needs its data to survive when its Pod is rescheduled to another Node. Which Kubernetes objects are essential for this?",
     "opts": [
-      "ConfigMap and Secret",
-      "PersistentVolume (PV) and PersistentVolumeClaim (PVC)",
-      "EphemeralVolume and HostPath volume",
-      "Service and EndpointSlice",
-      "Job and CronJob"
+      "ConfigMap and projected volume",
+      "PersistentVolume and PersistentVolumeClaim",
+      "Generic ephemeral volume and emptyDir",
+      "Headless Service and EndpointSlice",
+      "hostPath volume and node affinity"
     ],
     "correct": 1,
-    "expl": "A PersistentVolume (PV) represents a piece of storage, and a PersistentVolumeClaim (PVC) is a request for that storage by a user/Pod. This decoupling allows storage to outlive Pods.",
+    "expl": "A PersistentVolume (PV) represents a piece of storage, and a PersistentVolumeClaim (PVC) is a request for that storage by a user/Pod. This decoupling allows storage to outlive Pods. Ephemeral volumes are deleted with the Pod, and a hostPath volume exists only on one Node.",
     "d": "orch",
     "src": "prep",
     "id": "q0311"
@@ -4665,10 +4665,10 @@
   {
     "q": "Why are Open Standards, like those defined by the Open Container Initiative (OCI), critical for the cloud native ecosystem?",
     "opts": [
-      "They guarantee better application performance",
-      "They enforce specific vendor implementations",
-      "They promote interoperability and prevent vendor lock-in",
-      "They reduce the need for security patching",
+      "They guarantee the same performance on every platform",
+      "They require every vendor to ship the same implementation",
+      "They promote interoperability and reduce vendor lock-in",
+      "They remove the need for security patches in images",
       "They simplify the user interface of cloud platforms"
     ],
     "correct": 2,
@@ -4695,11 +4695,11 @@
   {
     "q": "Prometheus is primarily designed for which type of observability data?",
     "opts": [
-      "Distributed tracing",
-      "Log aggregation and analysis",
-      "Time-series metrics collection and alerting",
-      "Security auditing and compliance reporting",
-      "Real-time user monitoring (RUM)"
+      "Distributed traces",
+      "Application log lines",
+      "Time-series metrics",
+      "Security audit records",
+      "User session recordings"
     ],
     "correct": 2,
     "expl": "Prometheus excels at collecting, storing, and querying time-series data (metrics) from various targets, and it includes a powerful alerting mechanism based on PromQL.",
@@ -4951,7 +4951,7 @@
     "q": "What is a primary characteristic of Vertical Pod Autoscaling (VPA)?",
     "opts": [
       "It adjusts the number of Pod replicas.",
-      "It adjusts the CPU and memory requests and limits for Pods.",
+      "It adjusts the CPU and memory requests of Pods.",
       "It adds or removes Nodes from the cluster.",
       "It automatically selects the optimal storage class.",
       "It scales the number of available IP addresses."
@@ -4965,11 +4965,11 @@
   {
     "q": "Which statement accurately describes a key aspect of \"observability\" in cloud native systems?",
     "opts": [
-      "It is solely focused on collecting system logs.",
-      "It primarily relies on manual health checks by operators.",
-      "It enables understanding a system's internal state from its outputs.",
-      "It is achieved by using proprietary monitoring tools.",
-      "It is only relevant for production environments."
+      "It is focused on the central collection of system logs.",
+      "It relies primarily on manual health checks by operators.",
+      "It lets you infer a system's inner state from its outputs.",
+      "It is a set of fixed dashboards for known failure modes.",
+      "It is an automated process that repairs failed components."
     ],
     "correct": 2,
     "expl": "Observability is the ability to infer the internal state and behavior of a complex system by examining its outputs (logs, metrics, traces). This allows for better troubleshooting, understanding performance, and proactive issue detection.",
@@ -5071,10 +5071,10 @@
     "q": "What is the role of an \"Ingress Controller\" in a Kubernetes cluster?",
     "opts": [
       "It assigns an IP address to every new Pod.",
-      "It programs Service rules on every node of the cluster.",
+      "It programs Service rules on the cluster's nodes.",
       "It carries out the rules defined in Ingress resources.",
-      "It decides which NetworkPolicy applies to incoming traffic.",
-      "It creates DNS records for the Services in the cluster."
+      "It decides which NetworkPolicy applies to a request.",
+      "It creates DNS records for Services in the cluster."
     ],
     "correct": 2,
     "expl": "An Ingress resource defines HTTP/S routing rules, but an Ingress Controller (e.g., Nginx, Traefik) is the actual reverse proxy/load balancer that reads these rules and routes external traffic accordingly.",
@@ -5233,10 +5233,10 @@
       "Container Runtime Interface",
       "Container Network Interface",
       "Container Image Format",
-      "Container Storage Interface"
+      "Container Orchestration API"
     ],
     "correct": 2,
-    "expl": "The OCI defines the Image Specification (the container image format), the Runtime Specification, and the Distribution Specification. The interfaces CRI, CNI, and CSI are not OCI standards: CRI belongs to Kubernetes, CNI is a separate CNCF project, and CSI is a community specification for storage plugins.",
+    "expl": "The OCI defines the Image Specification (the container image format), the Runtime Specification, and the Distribution Specification. The other options are not OCI standards: CRI belongs to Kubernetes, CNI is a separate CNCF project, and there is no OCI specification for orchestration.",
     "d": "k8s",
     "src": "prep",
     "id": "q0355"
@@ -5342,7 +5342,7 @@
   {
     "q": "What does a PersistentVolumeClaim (PVC) represent in Kubernetes?",
     "opts": [
-      "A request for storage by a user",
+      "A user's request for storage of a given size",
       "A definition of how to provision new volumes",
       "A piece of storage provisioned by an administrator",
       "A point-in-time copy of an existing volume"
@@ -5398,13 +5398,13 @@
   {
     "q": "What does \"Serverless\" computing primarily abstract away from the developer?",
     "opts": [
-      "Networking",
-      "Storage",
-      "Server Management",
-      "Operating System choice"
+      "Application logic",
+      "Data modeling",
+      "Server management",
+      "Access permissions"
     ],
     "correct": 2,
-    "expl": "Serverless platforms (like FaaS) manage the underlying infrastructure, allowing developers to focus solely on code execution.",
+    "expl": "Serverless platforms (like FaaS) manage the underlying infrastructure, so developers do not provision, patch, or scale servers. The code, its data model, and its access permissions stay the developer's responsibility.",
     "d": "arch",
     "src": "prep",
     "id": "q0367"
@@ -5442,7 +5442,7 @@
     "opts": [
       "Operator",
       "Developer",
-      "Site Reliability Engineer (SRE)",
+      "Site Reliability Engineer",
       "Security Engineer"
     ],
     "correct": 1,
@@ -5664,10 +5664,10 @@
   {
     "q": "What is the primary goal of Application Delivery in a cloud native context?",
     "opts": [
-      "To protect the cluster from external attacks",
+      "To protect the cluster from attacks",
       "To monitor the resource usage of nodes",
       "To release and run applications reliably",
-      "To provision servers, networks, and storage"
+      "To provision servers and networks"
     ],
     "correct": 2,
     "expl": "Application delivery focuses on the processes and tools used to get applications running reliably and efficiently in the environment.",
@@ -5690,12 +5690,12 @@
     "id": "q0387"
   },
   {
-    "q": "What object binds a Role or ClusterRole to a user, group, or ServiceAccount?",
+    "q": "A Role or ClusterRole defines a set of permissions. Which object grants them to a user, group, or ServiceAccount within a namespace?",
     "opts": [
-      "Secret",
-      "ConfigMap",
+      "SecurityContext",
+      "TokenReview",
       "NetworkPolicy",
-      "RoleBinding / ClusterRoleBinding"
+      "RoleBinding"
     ],
     "correct": 3,
     "expl": "A RoleBinding (namespace-scoped) or ClusterRoleBinding (cluster-scoped) grants the permissions defined in a Role/ClusterRole to subjects.",
@@ -5882,7 +5882,7 @@
       "NodePort Services reached through node IPs.",
       "Cluster DNS resolving Service names to ClusterIPs.",
       "UDP multicast announcements of available Services.",
-      "Service mesh sidecars that look up every destination."
+      "Service mesh sidecars that resolve destinations."
     ],
     "correct": 2,
     "expl": "Kubernetes provides an internal DNS service (typically CoreDNS) that automatically creates DNS records for Services. Applications can discover other services by looking up their DNS names (e.g., my-service.my-namespace.svc.cluster.local), which resolve to the Service's ClusterIP.",
@@ -5923,10 +5923,10 @@
   {
     "q": "How does Prometheus's remote_write feature contribute to observability?",
     "opts": [
-      "It allows Prometheus to scrape targets located in remote data centers.",
-      "It enables Prometheus to send alerts directly to remote notification systems.",
-      "It allows Prometheus to forward ingested metrics to long-term storage or other analysis systems.",
-      "It lets users remotely query Prometheus metrics via an API.",
+      "It lets Prometheus scrape targets in other clusters.",
+      "It sends alerts to remote notification systems.",
+      "It forwards ingested metrics to another storage system.",
+      "It lets users query Prometheus through a remote API.",
       "It configures remote Grafana instances automatically."
     ],
     "correct": 2,
@@ -5969,13 +5969,13 @@
     "q": "From a FinOps perspective in a Kubernetes environment, why is tagging resources (e.g., with labels) important?",
     "opts": [
       "It improves the scheduling efficiency of Pods.",
-      "It enables more accurate cost allocation and showback/chargeback.",
+      "It lets costs be allocated to teams or projects.",
       "It automatically secures inter-Pod communication.",
       "It increases the performance of PersistentVolumes.",
       "It simplifies the process of upgrading Kubernetes."
     ],
     "correct": 1,
-    "expl": "Labels and annotations applied to Kubernetes resources (Namespaces, Deployments, Pods, etc.) can be used by cost management tools to categorize and attribute costs to different teams, projects, or applications, supporting FinOps practices.",
+    "expl": "Labels and annotations applied to Kubernetes resources (Namespaces, Deployments, Pods, etc.) can be used by cost management tools to categorize and attribute costs to different teams, projects, or applications, supporting FinOps practices. Reporting these costs to the teams is called showback, and billing the teams for them is called chargeback.",
     "d": "obs",
     "src": "quiz",
     "id": "q0407"
@@ -6040,15 +6040,15 @@
     "id": "q0411"
   },
   {
-    "q": "Select advantages of cloud native architecture",
+    "q": "Which of the following is an advantage of cloud native architecture?",
     "opts": [
-      "Tightly coupled monoliths and manual deployments",
+      "Simpler debugging than in a single process",
       "High automation and elastic scalability",
-      "Mandatory use of proprietary hardware",
-      "Single-vendor lock-in by design"
+      "No need for monitoring or observability",
+      "Strong consistency across all services"
     ],
     "correct": 1,
-    "expl": "Cloud native architectures emphasize high automation (declarative orchestration, CI/CD, GitOps) and elastic scalability (horizontal scaling, autoscaling). The other choices describe characteristics cloud native explicitly seeks to avoid.",
+    "expl": "Cloud native architectures emphasize high automation (declarative orchestration, CI/CD, GitOps) and elastic scalability (horizontal scaling, autoscaling). The price is the complexity of a distributed system: debugging gets harder, observability becomes essential, and data is often only eventually consistent.",
     "d": "arch",
     "src": "form",
     "id": "q0412"
@@ -6059,7 +6059,7 @@
       "Runtime, image and build",
       "Runtime, image and distribution",
       "Image, build and distribution",
-      "Runtime, storage and distribution"
+      "Runtime, storage and image"
     ],
     "correct": 1,
     "expl": "OCI publishes three specifications: Runtime Spec (how to execute a container), Image Spec (how images are packaged), and Distribution Spec (how images are pushed/pulled via registries). Building images is not covered by an OCI specification.",
@@ -6152,7 +6152,7 @@
     "id": "q0419"
   },
   {
-    "q": "The usage of containers and virtual machines are mutually exclusive. True or False?",
+    "q": "The use of containers and virtual machines is mutually exclusive. True or False?",
     "opts": [
       "True",
       "False"
@@ -6192,7 +6192,7 @@
     "id": "q0422"
   },
   {
-    "q": "Which command can be used to build a container image with Docker?",
+    "q": "Which Docker command creates a container image from a Dockerfile?",
     "opts": [
       "docker build",
       "docker run",
@@ -6444,10 +6444,10 @@
   {
     "q": "Which statement best describes the difference between ConfigMaps and Secrets?",
     "opts": [
-      "Secrets are intended for sensitive data and are base64-encoded, but are not encrypted at rest by default",
-      "Secrets are encrypted at rest by default while ConfigMaps are stored in plain text",
-      "ConfigMaps are namespaced while Secrets are cluster-scoped",
-      "Secrets can only hold strings while ConfigMaps can hold any data type"
+      "Secrets are base64-encoded, but not encrypted at rest by default",
+      "Secrets are encrypted at rest by default; ConfigMaps are not",
+      "ConfigMaps are namespaced; Secrets are cluster-scoped",
+      "Secrets can only hold strings; ConfigMaps can hold any data type"
     ],
     "correct": 0,
     "expl": "Secrets are designed for sensitive data (passwords, tokens, keys) and their values are base64-encoded for binary safety — but base64 is encoding, not encryption. Encryption at rest in etcd is opt-in and must be configured separately. Both ConfigMaps and Secrets are namespaced and can hold arbitrary key-value data.",
