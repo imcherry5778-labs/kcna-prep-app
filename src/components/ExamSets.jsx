@@ -229,6 +229,7 @@ function ActiveExam({ set, questions, onFinish, onAbort }) {
   const [remaining, setRemaining] = useState(durationMs);
   const [showSubmitConfirm, setShowSubmitConfirm] = useState(false);
   const autoSubmittedRef = useRef(false);
+  const finishRef = useRef(null); // latest finish(), so the timer submits the current answers
 
   useEffect(() => {
     const tick = () => {
@@ -236,7 +237,7 @@ function ActiveExam({ set, questions, onFinish, onAbort }) {
       setRemaining(left);
       if (left <= 0 && !autoSubmittedRef.current) {
         autoSubmittedRef.current = true;
-        finish();
+        finishRef.current();
       }
     };
     tick();
@@ -248,6 +249,7 @@ function ActiveExam({ set, questions, onFinish, onAbort }) {
   const current = questions[idx];
 
   const finish = () => onFinish({ startedAt: startedAtRef.current, answers, orders });
+  finishRef.current = finish;
 
   const pick = (opt) => {
     setAnswers(a => ({ ...a, [current.id]: opt }));
