@@ -1,9 +1,10 @@
 import { useState, useEffect, useMemo, useRef } from 'react';
-import { Clock, Play, Check, X, Flag, ChevronLeft, ChevronRight, Shuffle, AlertTriangle } from 'lucide-react';
+import { BookOpen, Clock, Check, X, Flag, ChevronLeft, ChevronRight, Shuffle, AlertTriangle } from 'lucide-react';
 import Card from './Card';
 import Modal from './Modal';
 import RelatedConcepts from './RelatedConcepts';
 import FlagButton from './FlagButton';
+import StudySession from './StudySession';
 import { T, fontBody, fontHead, fontMono } from '../utils/theme';
 import { shuffleArray, optionOrder } from '../utils/helpers';
 import { useKo, useKoToggle, KoButton, Ko } from '../utils/ko';
@@ -62,6 +63,7 @@ function SetPicker({ onStart, runs }) {
   const bestBySet = useMemo(() => {
     const best = {};
     for (const r of runs || []) {
+      if (r.mode === 'study') continue; // answered with feedback, not an exam score
       const pct = Math.round((r.score / r.total) * 100);
       if (!best[r.setId] || pct > best[r.setId].pct) {
         best[r.setId] = { pct, at: r.finishedAt };
@@ -94,10 +96,10 @@ function SetPicker({ onStart, runs }) {
           {set.name}
         </div>
         <div style={{ fontSize: 12, color: T.textDim, fontFamily: fontMono, marginBottom: 16 }}>
-          {set.size} questions · {durationMinutes(set.size)} min
+          {set.size} questions
         </div>
         <button
-          onClick={() => onStart(set.id)}
+          onClick={() => onStart(set.id, 'study')}
           style={{
             width: '100%',
             padding: '10px 14px',
@@ -115,7 +117,28 @@ function SetPicker({ onStart, runs }) {
             gap: 8,
           }}
         >
-          <Play size={13} /> {best ? 'Retake' : 'Start'}
+          <BookOpen size={13} /> Study
+        </button>
+        <button
+          onClick={() => onStart(set.id, 'timed')}
+          style={{
+            width: '100%',
+            marginTop: 8,
+            padding: '9px 14px',
+            background: 'transparent',
+            color: T.textMuted,
+            border: `1px solid ${T.border}`,
+            borderRadius: 2,
+            cursor: 'pointer',
+            fontFamily: fontBody,
+            fontSize: 13,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: 8,
+          }}
+        >
+          <Clock size={13} /> {best ? 'Retake timed exam' : 'Timed exam'} · {durationMinutes(set.size)} min
         </button>
       </Card>
     );
@@ -125,15 +148,18 @@ function SetPicker({ onStart, runs }) {
     <div>
       <Card style={{ padding: 20, marginBottom: 20, background: T.bgRaised }}>
         <div className="flex items-start gap-3">
-          <Clock size={18} style={{ color: T.primary, marginTop: 2, flexShrink: 0 }} strokeWidth={1.8} />
+          <BookOpen size={18} style={{ color: T.primary, marginTop: 2, flexShrink: 0 }} strokeWidth={1.8} />
           <div>
             <div style={{ fontFamily: fontHead, fontSize: 16, fontWeight: 600, marginBottom: 4 }}>
-              Timed exam simulation
+              Study a set, or sit it as a timed exam
             </div>
             <div style={{ fontSize: 13, color: T.textMuted, lineHeight: 1.55 }}>
-              Each practice exam mirrors the real KCNA format: {config.examQuestionCount} questions, {config.examDurationMinutes} minutes,
-              mixed by the current domain weights, no feedback until you submit. The other questions are in the review
-              sets below. Every question is in exactly one set — retake a set any time to compare scores.
+              <strong style={{ color: T.text }}>Study</strong> has no time limit: the answer and explanation appear after
+              each question, and Korean is there when you want it.{' '}
+              <strong style={{ color: T.text }}>Timed exam</strong> is the dress rehearsal: no Korean, and no feedback until
+              you submit. A practice exam mirrors the real KCNA format, {config.examQuestionCount} questions
+              in {config.examDurationMinutes} minutes, mixed by the current domain weights. The other questions are in the
+              review sets below. Every question is in exactly one set.
             </div>
           </div>
         </div>
@@ -155,6 +181,40 @@ function SetPicker({ onStart, runs }) {
   );
 }
 
+// ---------- Run record ----------
+// `answers` maps question id to the picked option; questions left out are blank.
+function buildRun({ set, questions, mode, startedAt, answers, orders }) {
+  const finishedAt = Date.now();
+
+  let score = 0;
+  const byDomain = {};
+  const recordedAnswers = {};
+
+  for (const q of questions) {
+    const ans = answers[q.id];
+    const isCorrect = ans !== undefined && ans === q.correct;
+    if (isCorrect) score += 1;
+    recordedAnswers[q.id] = { picked: ans ?? null, correct: isCorrect, order: orders[q.id] };
+    const d = q.d;
+    if (!byDomain[d]) byDomain[d] = { total: 0, correct: 0 };
+    byDomain[d].total += 1;
+    if (isCorrect) byDomain[d].correct += 1;
+  }
+
+  return {
+    setId: set.id,
+    setName: set.name,
+    mode,
+    startedAt,
+    finishedAt,
+    durationMs: finishedAt - startedAt,
+    score,
+    total: questions.length,
+    byDomain,
+    answers: recordedAnswers,
+  };
+}
+
 // ---------- Active exam ----------
 function ActiveExam({ set, questions, onFinish, onAbort }) {
   const startedAtRef = useRef(Date.now());
@@ -169,6 +229,7 @@ function ActiveExam({ set, questions, onFinish, onAbort }) {
   const [remaining, setRemaining] = useState(durationMs);
   const [showSubmitConfirm, setShowSubmitConfirm] = useState(false);
   const autoSubmittedRef = useRef(false);
+  const finishRef = useRef(null); // latest finish(), so the timer submits the current answers
 
   useEffect(() => {
     const tick = () => {
@@ -176,7 +237,7 @@ function ActiveExam({ set, questions, onFinish, onAbort }) {
       setRemaining(left);
       if (left <= 0 && !autoSubmittedRef.current) {
         autoSubmittedRef.current = true;
-        finish();
+        finishRef.current();
       }
     };
     tick();
@@ -187,36 +248,8 @@ function ActiveExam({ set, questions, onFinish, onAbort }) {
 
   const current = questions[idx];
 
-  const finish = () => {
-    const finishedAt = Date.now();
-
-    let score = 0;
-    const byDomain = {};
-    const recordedAnswers = {};
-
-    for (const q of questions) {
-      const ans = answers[q.id];
-      const isCorrect = ans !== undefined && ans === q.correct;
-      if (isCorrect) score += 1;
-      recordedAnswers[q.id] = { picked: ans ?? null, correct: isCorrect, order: orders[q.id] };
-      const d = q.d;
-      if (!byDomain[d]) byDomain[d] = { total: 0, correct: 0 };
-      byDomain[d].total += 1;
-      if (isCorrect) byDomain[d].correct += 1;
-    }
-
-    onFinish({
-      setId: set.id,
-      setName: set.name,
-      startedAt: startedAtRef.current,
-      finishedAt,
-      durationMs: finishedAt - startedAtRef.current,
-      score,
-      total: questions.length,
-      byDomain,
-      answers: recordedAnswers,
-    });
-  };
+  const finish = () => onFinish({ startedAt: startedAtRef.current, answers, orders });
+  finishRef.current = finish;
 
   const pick = (opt) => {
     setAnswers(a => ({ ...a, [current.id]: opt }));
@@ -522,7 +555,10 @@ function ResultsView({ run, questions, onRetake, onBackToPicker, flags, onFlag, 
 
   const pct = Math.round((run.score / run.total) * 100);
   const passed = pct >= PASS_MARK;
-  const scoreColor = passed ? T.correct : pct >= 50 ? T.accent : T.wrong;
+  // A study run was answered with feedback on, so it gets no pass/fail verdict.
+  const isStudy = run.mode === 'study';
+  const scoreColor = isStudy ? T.text : passed ? T.correct : pct >= 50 ? T.accent : T.wrong;
+  const answeredCount = Object.values(run.answers).filter(a => a.picked !== null).length;
 
   if (review) {
     const q = questions[reviewIdx];
@@ -684,14 +720,14 @@ function ResultsView({ run, questions, onRetake, onBackToPicker, flags, onFlag, 
         <div style={{
           fontFamily: fontMono, fontSize: 13, color: T.textMuted, marginTop: 8,
         }}>
-          {run.score} / {run.total} correct · {formatDuration(run.durationMs)} elapsed
+          {run.score} / {run.total} correct{isStudy && ` · ${answeredCount} answered`} · {formatDuration(run.durationMs)} elapsed
         </div>
         <div style={{
           fontFamily: fontMono, fontSize: 11, letterSpacing: '0.2em',
-          color: passed ? T.correct : T.wrong, marginTop: 14, textTransform: 'uppercase',
+          color: isStudy ? T.primary : passed ? T.correct : T.wrong, marginTop: 14, textTransform: 'uppercase',
           fontWeight: 600,
         }}>
-          {passed ? `✓ Above pass mark (${PASS_MARK}%)` : `Below pass mark (${PASS_MARK}%)`}
+          {isStudy ? 'Study run · not an exam score' : passed ? `✓ Above pass mark (${PASS_MARK}%)` : `Below pass mark (${PASS_MARK}%)`}
         </div>
       </Card>
 
@@ -722,7 +758,7 @@ function ResultsView({ run, questions, onRetake, onBackToPicker, flags, onFlag, 
               </div>
               <div style={{
                 fontFamily: fontHead, fontSize: 22, fontWeight: 600,
-                color: dp >= PASS_MARK ? T.correct : dp >= 50 ? T.accent : T.wrong,
+                color: isStudy ? T.text : dp >= PASS_MARK ? T.correct : dp >= 50 ? T.accent : T.wrong,
               }}>
                 {dp}%
               </div>
@@ -762,7 +798,7 @@ function ResultsView({ run, questions, onRetake, onBackToPicker, flags, onFlag, 
             fontWeight: 600,
           }}
         >
-          Retake this set
+          {isStudy ? 'Study this set again' : 'Retake this set'}
         </button>
         <button
           onClick={onBackToPicker}
@@ -792,6 +828,7 @@ export default function ExamSets({
 }) {
   // stage: 'picker' | 'active' | 'results'
   const [stage, setStage] = useState('picker');
+  const [mode, setMode] = useState('study'); // 'study' | 'timed'
   const [activeSet, setActiveSet] = useState(null);
   const [activeQuestions, setActiveQuestions] = useState([]);
   const [lastRun, setLastRun] = useState(null);
@@ -809,30 +846,36 @@ export default function ExamSets({
     setActiveSet(set || { id: pendingReviewRun.setId, name: pendingReviewRun.setName, size: ids.length, questionIds: ids });
     setActiveQuestions(qs);
     setLastRun(pendingReviewRun);
+    setMode(pendingReviewRun.mode === 'study' ? 'study' : 'timed'); // older runs have no mode
     setStage('results');
     clearPendingReviewRun?.();
   }, [pendingReviewRun, clearPendingReviewRun]);
 
-  const startSet = (setId) => {
+  const startSet = (setId, startMode) => {
     const set = EXAM_SETS.sets.find(s => s.id === setId);
     if (!set) return;
     const qs = set.questionIds.map(id => QUESTION_BY_ID[id]).filter(Boolean);
     setActiveSet(set);
+    setMode(startMode);
     setActiveQuestions(shuffleArray(qs));
     setStage('active');
   };
 
-  const handleFinish = (run) => {
+  const handleFinish = (result) => {
+    const run = buildRun({ set: activeSet, questions: activeQuestions, mode, ...result });
     addExamRun(run);
-    // Also fold correctness into per-question stats so Dashboard / "only wrong" stays coherent
-    for (const q of activeQuestions) {
-      const a = run.answers[q.id];
-      if (a.picked === null) continue; // don't record blanks
-      updateQuestion(q.id, {
-        correct: a.correct,
-        attempts: (progress.q[q.id]?.attempts || 0) + 1,
-        last: run.finishedAt,
-      });
+    // Also fold correctness into per-question stats so Dashboard / "only wrong" stays coherent.
+    // Study mode already saved each answer when it was confirmed.
+    if (mode === 'timed') {
+      for (const q of activeQuestions) {
+        const a = run.answers[q.id];
+        if (a.picked === null) continue; // don't record blanks
+        updateQuestion(q.id, {
+          correct: a.correct,
+          attempts: (progress.q[q.id]?.attempts || 0) + 1,
+          last: run.finishedAt,
+        });
+      }
     }
     setLastRun(run);
     setStage('results');
@@ -844,6 +887,13 @@ export default function ExamSets({
       setActiveQuestions([]);
       setStage('picker');
     }
+  };
+
+  const handleLeaveStudy = (answeredCount) => {
+    const message = answeredCount > 0
+      ? 'Leave this study session? The answers you submitted so far stay saved, but this run will not be added to your run history.'
+      : 'Leave this study session? Nothing has been answered yet, so no run will be recorded.';
+    if (window.confirm(message)) backToPicker();
   };
 
   const handleRetake = () => {
@@ -860,6 +910,21 @@ export default function ExamSets({
     setLastRun(null);
     setStage('picker');
   };
+
+  if (stage === 'active' && activeSet && mode === 'study') {
+    return (
+      <StudySession
+        set={activeSet}
+        questions={activeQuestions}
+        progress={progress}
+        updateQuestion={updateQuestion}
+        flagQuestion={flagQuestion}
+        unflagQuestion={unflagQuestion}
+        onFinish={handleFinish}
+        onLeave={handleLeaveStudy}
+      />
+    );
+  }
 
   if (stage === 'active' && activeSet) {
     return (

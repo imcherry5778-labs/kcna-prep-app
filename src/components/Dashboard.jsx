@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { RotateCcw, TrendingDown, Clock, Flag, Copy, Check, ExternalLink, History, ChevronRight } from 'lucide-react';
+import { BookOpen, RotateCcw, TrendingDown, Clock, Flag, Copy, Check, ExternalLink, History, ChevronRight } from 'lucide-react';
 import Section from './Section';
 import Card from './Card';
 import QuestionReviewModal from './QuestionReviewModal';
@@ -99,11 +99,13 @@ export default function Dashboard({ progress, days, onReset, user, onReviewRun }
       </Section>
 
       {runs.length > 0 && (
-        <Section subtitle="Timed simulations" title="Exam run history">
+        <Section subtitle="Timed exams and study runs" title="Exam set history">
           <div className="flex flex-col gap-2">
             {[...runs].reverse().slice(0, 12).map((r, i) => {
               const pct = Math.round((r.score / r.total) * 100);
-              const color = pct >= PASS_MARK ? T.correct : pct >= 50 ? T.accent : T.wrong;
+              const isStudy = r.mode === 'study'; // not an exam score, so no pass/fail colour
+              const color = isStudy ? T.textMuted : pct >= PASS_MARK ? T.correct : pct >= 50 ? T.accent : T.wrong;
+              const RunIcon = isStudy ? BookOpen : Clock;
               const clickable = !!onReviewRun;
               return (
                 <button
@@ -134,10 +136,21 @@ export default function Dashboard({ progress, days, onReset, user, onReviewRun }
                   }}
                 >
                   <div className="flex items-center gap-3">
-                    <Clock size={16} style={{ color: T.textMuted }} strokeWidth={1.8} />
+                    <RunIcon size={16} style={{ color: T.textMuted, flexShrink: 0 }} strokeWidth={1.8} />
                     <div>
                       <div style={{ fontFamily: fontHead, fontSize: 15, fontWeight: 500 }}>
                         {r.setName}
+                        {isStudy && (
+                          <span style={{
+                            display: 'inline-block', verticalAlign: 'middle', lineHeight: 1,
+                            marginLeft: 8, padding: '2px 6px',
+                            border: `1px solid ${T.primaryDim}`, borderRadius: 2,
+                            color: T.primary, fontFamily: fontMono, fontSize: 10,
+                            letterSpacing: '0.1em', whiteSpace: 'nowrap',
+                          }}>
+                            STUDY
+                          </span>
+                        )}
                       </div>
                       <div style={{ fontFamily: fontMono, fontSize: 11, color: T.textDim, letterSpacing: '0.05em' }}>
                         {formatRunDate(r.finishedAt)} · {formatDurationShort(r.durationMs)}
