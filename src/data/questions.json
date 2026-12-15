@@ -452,8 +452,8 @@
     "opts": [
       "Is enforced by the API server at admission time",
       "Has no effect unless the CNI plugin enforces it",
-      "Applies to ingress traffic only, never to egress",
-      "Takes precedence over RBAC when the two conflict"
+      "Applies to ingress traffic only, not to egress",
+      "Takes priority over RBAC when the two conflict"
     ],
     "correct": 1,
     "expl": "This is a gotcha. NetworkPolicy is a K8s resource, but enforcement is delegated to the CNI. Flannel does not enforce by default; Calico and Cilium do. Apply a policy without an enforcing CNI and traffic flows freely.",
@@ -874,9 +874,9 @@
     "opts": [
       "To choose which Pods are scheduled onto the node",
       "To store the state of Pods running on the node",
-      "To run the containers of Pods assigned to its node",
+      "To run the containers of the Pods assigned to its node",
       "To manage network routing rules for Services",
-      "To authenticate API requests originating from the node"
+      "To authenticate API requests coming from the node"
     ],
     "correct": 2,
     "expl": "The kubelet is the primary node agent. It receives PodSpecs from the API server and interacts with the container runtime (e.g., containerd) to start, stop, and manage the containers defined in those Pods, reporting their status back to the control plane.",
@@ -1234,7 +1234,7 @@
     "opts": [
       "To authenticate the user or service making the request",
       "To decide whether RBAC permits the requested operation",
-      "To change or validate objects before they are stored",
+      "To change or validate objects before they are stored in etcd",
       "To schedule the Pod onto a suitable node",
       "To route network traffic to the correct Pod"
     ],
@@ -1338,7 +1338,7 @@
     "q": "What is the purpose of a LimitRange object within a Namespace?",
     "opts": [
       "To limit the total resource usage of the entire Namespace",
-      "To set default, minimum and maximum resources per container",
+      "To set default, minimum and maximum resources for each container",
       "To restrict network traffic between Pods in the Namespace",
       "To control which users can create resources in the Namespace",
       "To cap the number of Pods the Namespace may contain"
@@ -1638,7 +1638,7 @@
     "q": "Which of these is a direct responsibility of an OCI-compliant container runtime like containerd?",
     "opts": [
       "Scheduling containers across a cluster of machines.",
-      "Creating, starting and stopping containers on one host.",
+      "Creating, starting and stopping containers on a single host.",
       "Defining the desired state of application deployments.",
       "Providing inter-service authentication using mTLS.",
       "Allocating persistent storage volumes from cloud providers."
@@ -2162,11 +2162,11 @@
   {
     "q": "What does the accessModes field (e.g., ReadWriteOnce, ReadOnlyMany, ReadWriteMany) on a PersistentVolume signify?",
     "opts": [
-      "The speed of the underlying storage (e.g., SSD vs. HDD).",
-      "The encryption status of the volume.",
+      "How fast the underlying storage is, such as SSD or HDD.",
+      "Whether the data on the volume is encrypted at rest.",
       "How the volume can be mounted by nodes and Pods.",
-      "The backup policy for the volume.",
-      "The geographical region where the storage is located."
+      "How often the data on the volume is backed up.",
+      "Which geographical region the storage is located in."
     ],
     "correct": 2,
     "expl": "accessModes define how many nodes can mount the PV and in what mode. ReadWriteOnce (RWO) means it can be mounted read-write by a single node. ReadOnlyMany (ROX) means read-only by many nodes. ReadWriteMany (RWX) means read-write by many nodes. ReadWriteOncePod (RWOP) is read-write by a single Pod.",
@@ -2222,7 +2222,7 @@
   {
     "q": "If a container image specifies a USER instruction, but the Pod's SecurityContext also defines runAsUser, which value typically takes precedence?",
     "opts": [
-      "The USER instruction in the Dockerfile.",
+      "The USER instruction built into the image.",
       "The runAsUser from the Pod's SecurityContext.",
       "Neither; the container will run as root by default.",
       "The values are merged, leading to an error.",
@@ -2508,7 +2508,7 @@
     "q": "A Site Reliability Engineer (SRE) working with a Kubernetes platform would likely focus most on which area?",
     "opts": [
       "Designing the user interface of customer-facing applications.",
-      "Automating operations and keeping services within their SLOs.",
+      "Automating operations and keeping all services within their SLOs.",
       "Writing features for the business applications on the platform.",
       "Negotiating prices and contracts with cloud providers.",
       "Choosing the programming languages that developers may use."
@@ -2869,9 +2869,9 @@
     "opts": [
       "It reduces the number of programming languages the Operator needs to support.",
       "It makes central monitoring systems easier to set up and maintain.",
-      "It eliminates the need for Kubernetes RBAC policies.",
+      "It lets the Operator grant RBAC permissions based on log content.",
       "It lets Kubernetes restart applications that log an error.",
-      "It allows Operators to directly modify application source code."
+      "It allows the Operator to fix application bugs without a new release."
     ],
     "correct": 1,
     "expl": "When applications follow standards for logging (e.g., structured JSON to stdout) and metrics (e.g., Prometheus exposition format), Operators can more easily configure and manage platform-wide tools (like log aggregators and Prometheus servers) to collect, analyze, and visualize this data effectively.",
@@ -3002,11 +3002,11 @@
   {
     "q": "How can Kubernetes resource usage metrics (like CPU and memory consumption per Pod) directly inform cost management efforts?",
     "opts": [
-      "By automatically adjusting application code to be more efficient.",
+      "By rewriting inefficient application code automatically.",
       "By showing which resources are over-provisioned.",
       "By enforcing strict network policies to reduce data transfer costs.",
-      "By predicting future cloud provider price changes.",
-      "By increasing the number of replicas for cost distribution."
+      "By showing the price that the cloud provider charges per node.",
+      "By spreading the same cost over a larger number of replicas."
     ],
     "correct": 1,
     "expl": "Monitoring resource utilization allows teams to see if Pods consistently use less CPU/memory than requested/limited. This data highlights opportunities to right-size resource requests, reducing waste and potentially lowering costs by allowing more efficient packing of Pods onto nodes or using smaller nodes.",
@@ -3168,7 +3168,7 @@
     "q": "Prometheus uses Service Discovery mechanisms (e.g., Kubernetes SD) primarily for what purpose?",
     "opts": [
       "To automatically discover TLS certificates for secure scraping.",
-      "To find the endpoints it scrapes and keep the list current.",
+      "To find the endpoints it should scrape and keep the list current.",
       "To discover available Grafana dashboards for visualization.",
       "To determine which users are authorized to query metrics data.",
       "To identify which version of Prometheus server is running."
@@ -3436,11 +3436,11 @@
   {
     "q": "Allocating costs based on Namespace in Kubernetes is a common strategy. What is a prerequisite for this approach to be effective?",
     "opts": [
-      "All Pods must run with hostNetwork: true.",
+      "All Pods must set resource limits equal to their requests.",
       "Each team or application must use its own Namespaces.",
       "The cluster must use the Cluster Autoscaler.",
-      "All applications must be instrumented with OpenTelemetry.",
-      "Only LoadBalancer services should be used for external access."
+      "Every application must be instrumented with OpenTelemetry.",
+      "Each Namespace must run on its own dedicated nodes."
     ],
     "correct": 1,
     "expl": "If resources belonging to different teams or applications are mixed within the same Namespace, attributing costs accurately becomes difficult. A disciplined approach where each team or application has its own Namespace(s) allows usage and costs to be aggregated at the Namespace level.",
@@ -3544,8 +3544,8 @@
       "Traces cannot record how long an operation took.",
       "Tracing every request produces costly data volumes.",
       "Traces cannot be linked to related logs or metrics.",
-      "Trace data is available only after a request has failed.",
-      "Trace instrumentation exists for only a few languages."
+      "Trace data becomes available after a request has failed.",
+      "Trace instrumentation exists for very few languages."
     ],
     "correct": 1,
     "expl": "Capturing detailed trace data for every single request in a high-volume system can generate massive amounts of data and add performance overhead. Sampling (collecting traces for a subset of requests) is often employed to manage this overhead while still providing representative insights.",
@@ -3558,7 +3558,7 @@
     "opts": [
       "The scrape interval set for the metric's job is too short.",
       "The same label is attached to several different metrics.",
-      "A label holds a different value for every user or request.",
+      "A label holds a different value for every single user or request.",
       "The Alertmanager route groups alerts by too many labels.",
       "The label values are longer than the default size limit."
     ],
@@ -3602,7 +3602,7 @@
     "q": "When configuring Prometheus alerting rules, what is the purpose of the for clause?",
     "opts": [
       "To specify the receiver for the alert (e.g., Slack channel).",
-      "To define the duration an alert condition must be true before the alert becomes firing.",
+      "To set how long the condition must hold before the alert fires.",
       "To set the severity label for the alert (e.g., critical, warning).",
       "To group multiple related alert conditions into a single rule.",
       "To add annotations with contextual information to the alert."
@@ -3721,11 +3721,11 @@
   {
     "q": "How does the declarative nature of Kubernetes manifests support cloud-native application delivery principles?",
     "opts": [
-      "By requiring developers to specify exact imperative commands for deployment.",
+      "By listing the exact commands that have to run in each deployment.",
       "By letting users state the result and leaving the steps to controllers.",
-      "By enforcing the use of specific programming languages for applications.",
-      "By automatically generating Git repositories for each application.",
-      "By integrating directly with billing systems for cost management."
+      "By compiling application code into a format that every node can run.",
+      "By creating a separate Git repository for each application.",
+      "By recording every manual change made in the cluster as a new manifest."
     ],
     "correct": 1,
     "expl": "Declarative configuration (like K8s YAML) focuses on specifying the desired end state (e.g., \"I want 3 replicas of this image running with this config\"). The orchestrator (Kubernetes) continuously works to reconcile the actual state with this desired state. This contrasts with imperative approaches that specify step-by-step commands.",
@@ -3751,7 +3751,7 @@
   {
     "q": "What distinguishes Continuous Delivery from Continuous Deployment within a CI/CD pipeline?",
     "opts": [
-      "Continuous Delivery involves manual testing; Continuous Deployment is fully automated.",
+      "Continuous Delivery relies on manual testing; Continuous Deployment is fully automated.",
       "Continuous Delivery deploys to production automatically; Continuous Deployment requires manual approval.",
       "Continuous Delivery ensures code is always deployable; Continuous Deployment automatically deploys it.",
       "Continuous Delivery focuses on infrastructure; Continuous Deployment focuses on application code.",
@@ -3766,11 +3766,11 @@
   {
     "q": "Why is a feedback loop important in cloud-native application delivery?",
     "opts": [
-      "It eliminates the need for version control systems like Git.",
-      "It ensures that only senior developers can deploy applications.",
+      "It keeps the cluster state identical to the Git repository.",
+      "It stops a release until a senior developer approves it.",
       "It reveals problems early, so teams can react quickly.",
-      "It mandates the use of specific cloud providers for hosting.",
-      "It replaces the need for automated testing."
+      "It spreads deployments evenly across cloud providers.",
+      "It lets teams skip tests that passed in the last release."
     ],
     "correct": 2,
     "expl": "Effective application delivery requires feedback loops at various stages - CI tests provide feedback on code quality, deployment tools report success/failure, and observability tools provide feedback on application health post-deployment. This allows teams to detect and respond to problems quickly.",
@@ -3873,9 +3873,9 @@
     "opts": [
       "It replaces code review before changes are merged.",
       "It gives the confidence to release without manual checks.",
-      "It is only necessary for applications written in specific languages.",
-      "It replaces the need for monitoring and observability post-deployment.",
-      "It primarily focuses on testing the underlying Kubernetes infrastructure."
+      "It finds the problems that users report after a release.",
+      "It makes monitoring after the deployment unnecessary.",
+      "It checks that the Kubernetes nodes have enough capacity."
     ],
     "correct": 1,
     "expl": "Automated tests are crucial gates in the CI/CD pipeline. They verify that code changes haven't introduced regressions and that the application functions as expected. Passing these tests provides confidence that the artifact is safe to deploy, enabling automation.",
@@ -3904,8 +3904,8 @@
       "Writing application code directly within the CI/CD tool's UI.",
       "Defining the pipeline in files kept in version control.",
       "Generating pipeline definitions automatically based on monitoring data.",
-      "A specific programming language used exclusively for writing CI/CD pipelines.",
-      "Storing pipeline execution logs as application code."
+      "Using one programming language for both the application and the pipeline.",
+      "Storing pipeline execution logs next to the application code."
     ],
     "correct": 1,
     "expl": "Pipeline-as-code treats the definition of the build, test, and deployment pipeline itself as code. This definition lives in version control alongside the application code, enabling versioning, review, and easier management of the pipeline's structure and logic. Examples are a Jenkinsfile, .gitlab-ci.yml, or a GitHub Actions workflow file.",
@@ -3976,10 +3976,10 @@
   {
     "q": "What is a key benefit of automating application delivery pipelines?",
     "opts": [
-      "It eliminates the need for any code review or testing in the pipeline",
+      "It makes code review optional, because the pipeline checks every change",
       "It shifts most reliability concerns from developers to a dedicated release team",
       "It gives faster, more consistent deployments with shorter feedback loops",
-      "It removes the need for version control because every build is tracked in the pipeline"
+      "It can replace version control, because the pipeline tracks every build"
     ],
     "correct": 2,
     "expl": "Automation produces deterministic, repeatable deployments and lets teams release more frequently with shorter feedback loops — the core CI/CD value proposition. Automation augments testing and review, it does not replace them. Automated pipelines empower developers to ship safely rather than handing reliability off to another team. Tracking builds is not source control — version control is still required.",
@@ -4050,11 +4050,11 @@
   {
     "q": "What does \"Shift Left\" mean in the context of security in application delivery?",
     "opts": [
-      "Focusing security exclusively on runtime admission control in production clusters.",
+      "Enforcing security at runtime through admission control.",
       "Moving security checks to earlier stages of development.",
       "Assigning all security work to a dedicated security team.",
-      "Adopting a zero-trust network model as the only security control.",
-      "Shifting security responsibility to the SRE on-call rotation."
+      "Replacing the network perimeter with a zero-trust model.",
+      "Handing security incidents over to the SRE on-call rotation."
     ],
     "correct": 1,
     "expl": "\"Shift Left\" encourages incorporating security practices (like code analysis, dependency scanning, image vulnerability scanning) earlier in the software development lifecycle (closer to the \"left\" side, where code is written) rather than treating security as an afterthought just before release.",
@@ -4066,7 +4066,7 @@
     "q": "Can GitOps manage resources outside of Kubernetes (e.g., cloud databases, DNS records)?",
     "opts": [
       "No, GitOps is limited to managing the built-in Kubernetes API objects.",
-      "Yes, if a controller in the cluster manages them through custom resources.",
+      "Yes, if a controller in the cluster manages them through its custom resources.",
       "Only if the external resources are manually synchronized with Git state.",
       "No, managing external resources requires a separate imperative process.",
       "Yes, by storing credentials for cloud providers directly in Git manifests."
@@ -4110,11 +4110,11 @@
   {
     "q": "What is the relationship between Continuous Integration (CI) and GitOps?",
     "opts": [
-      "GitOps replaces the need for a CI server entirely.",
+      "GitOps takes over building and testing, so CI is not needed.",
       "CI builds images; GitOps deploys the versions named in Git.",
       "CI is responsible for deploying manifests; GitOps is responsible for building images.",
-      "They are mutually exclusive approaches to application delivery.",
-      "GitOps is a specific tool used only within CI pipelines."
+      "They are alternatives, so a team chooses one or the other.",
+      "GitOps is the last stage that runs inside a CI pipeline."
     ],
     "correct": 1,
     "expl": "CI and GitOps are complementary. The CI pipeline typically handles building the application, running tests, and producing artifacts like container images (often pushing them to a registry). A commit updating a manifest in Git (e.g., with the new image tag) then triggers the GitOps workflow to deploy that artifact.",
@@ -4171,7 +4171,7 @@
     "q": "What is a key benefit of decoupling application configuration from container images?",
     "opts": [
       "It lets developers change application code without a rebuild.",
-      "It lets the same image run in every environment.",
+      "It lets the same image run in every environment unchanged.",
       "It removes the need to keep configuration in version control.",
       "It makes images pull faster by sharing layers between nodes.",
       "It encrypts the configuration before it reaches the container."
@@ -4185,11 +4185,11 @@
   {
     "q": "How does GitOps facilitate collaboration between development and operations teams?",
     "opts": [
-      "By requiring operations teams to manually approve every developer commit.",
-      "By providing separate Git repositories for developers and operators with no overlap.",
+      "By having operations teams apply each developer's commits by hand.",
+      "By giving developers and operators separate, unrelated repositories.",
       "By making shared pull requests the place to review changes.",
       "By merging both teams into a single on-call rotation.",
-      "By forcing developers to manage the underlying Kubernetes infrastructure."
+      "By giving developers admin access to the production clusters."
     ],
     "correct": 2,
     "expl": "GitOps provides a common workflow centered around Git. Developers can propose application deployment changes, and operations can propose infrastructure changes via pull requests (PRs) in the same repository (or related ones). This makes changes transparent and allows for cross-functional review and collaboration.",
@@ -4202,9 +4202,9 @@
     "opts": [
       "Helm replaces the Git repository as the source of truth.",
       "Helm is the GitOps operator that reconciles the cluster state.",
-      "Helm charts in Git describe the app, and the operator deploys them.",
-      "Helm is used only for building container images within the CI pipeline.",
-      "Helm directly monitors application performance and triggers rollbacks."
+      "Helm charts in Git describe the app, and the GitOps operator deploys them.",
+      "Helm builds the container images that the GitOps operator deploys.",
+      "Helm monitors application performance and triggers rollbacks."
     ],
     "correct": 2,
     "expl": "Helm charts provide a way to package and template Kubernetes applications. In a GitOps context, the desired state in Git might be defined using Helm charts and value files. The operator then renders and applies them: Argo CD runs helm template and applies the resulting manifests, while Flux's helm-controller performs real Helm installs and upgrades.",
@@ -4336,7 +4336,7 @@
     "q": "What does idempotency mean in automated application delivery?",
     "opts": [
       "Running several operations in parallel without conflicts.",
-      "Running the same operation again leaves the same end state.",
+      "Running the same operation again gives exactly the same end state.",
       "Undoing all completed steps when one deployment step fails.",
       "Running every deployment step exactly once, even after errors.",
       "Running the steps of a deployment in a fixed order."
@@ -4367,7 +4367,7 @@
     "opts": [
       "Fewer but larger releases, which lowers the risk.",
       "Less need for monitoring once tests have passed.",
-      "Faster and more reliable releases for end users.",
+      "Faster and more reliable software releases for end users.",
       "More manual checks before each production release.",
       "No more defects in the production environment."
     ],
@@ -4427,7 +4427,7 @@
     "opts": [
       "To run containerized applications directly",
       "To schedule Pods onto available worker nodes",
-      "To validate and process requests for API objects",
+      "To validate and process requests for all API objects",
       "To manage network traffic between Pods",
       "To store cluster state in a time-series database"
     ],
@@ -4516,7 +4516,7 @@
     "q": "Which part of the Container Runtime Interface (CRI) specification is containerd primarily responsible for implementing?",
     "opts": [
       "Hosting the registry that images are pulled from",
-      "Container execution and lifecycle management",
+      "Pulling images and managing the container lifecycle",
       "Choosing the node on which each Pod runs",
       "Defining container image format standards",
       "Storing the desired state of every Pod"
@@ -4726,7 +4726,7 @@
     "q": "What is a key challenge in cost management specifically related to shared Kubernetes clusters?",
     "opts": [
       "Paying for control plane components on every node",
-      "Attributing resource usage to individual teams",
+      "Attributing shared resource usage to individual teams",
       "Running nodes without access to reserved instances",
       "Finding a tool that shows the total cloud spend",
       "Paying the same fixed price for every service"
@@ -4770,11 +4770,11 @@
   {
     "q": "What is the primary benefit of implementing CI/CD pipelines for application delivery?",
     "opts": [
-      "It eliminates the need for testing",
-      "It reduces infrastructure costs significantly",
+      "It makes manual code review unnecessary",
+      "It reduces the cost of cluster nodes",
       "It enables faster, more reliable software releases",
       "It guarantees that releases contain no bugs",
-      "It replaces the need for version control systems"
+      "It keeps old releases running next to new ones"
     ],
     "correct": 2,
     "expl": "CI/CD automates the build, test, and deployment processes, leading to increased release velocity, improved code quality through automated testing, and more consistent deployments.",
@@ -5316,7 +5316,7 @@
     "opts": [
       "Building and signing container images",
       "Provisioning storage for clusters",
-      "Managing traffic between services",
+      "Managing network traffic between services",
       "Adding nodes when demand grows"
     ],
     "correct": 2,
@@ -5833,14 +5833,14 @@
   {
     "q": "Why are open standards like the OCI specifications (Image Format, Runtime) crucial for the health of the container ecosystem?",
     "opts": [
-      "They guarantee containers will run faster than virtual machines.",
-      "They enforce the use of a single vendor's container tools for consistency.",
+      "They make containers start faster than virtual machines.",
+      "They give every vendor the same container engine to ship with.",
       "They let images and runtimes from different vendors work together.",
-      "They eliminate the need for container security scanning.",
-      "They define the API specifications for Kubernetes itself."
+      "They certify that published images contain no vulnerabilities.",
+      "They define how Kubernetes objects are written in YAML."
     ],
     "correct": 2,
-    "expl": "Open standards ensure that container images built with one tool can be run by different runtimes, and that different tools can work together. This gives users flexibility, prevents vendor lock-in, and allows the ecosystem to innovate collaboratively.",
+    "expl": "Open standards ensure that container images built with one tool can be run by different runtimes, and that different tools can work together. This gives users flexibility, prevents vendor lock-in, and allows the ecosystem to innovate collaboratively. They do not certify image security or define the Kubernetes API.",
     "d": "arch",
     "src": "quiz",
     "id": "q0398"
@@ -5893,11 +5893,11 @@
   {
     "q": "What is a potential challenge or consideration when implementing GitOps?",
     "opts": [
-      "It makes rollbacks significantly more difficult than traditional methods.",
-      "It requires developers to have direct kubectl apply access to production clusters.",
-      "Secrets cannot be committed to Git in plain text.",
-      "It eliminates the need for any CI pipeline processes like building and testing.",
-      "It only works with specific proprietary Git hosting providers."
+      "Rollbacks are harder, since Git keeps only the latest desired state.",
+      "Developers need direct kubectl apply access to the production clusters.",
+      "Secrets need special handling, since Git must not hold them in plain text.",
+      "Images can no longer be built in CI, since the operator builds them.",
+      "The Git provider must have network access to the cluster API server."
     ],
     "correct": 2,
     "expl": "Storing plain-text secrets in Git is a major security risk. GitOps workflows require solutions to manage secrets safely, such as encrypting them in Git (e.g., Sealed Secrets, SOPS) and decrypting them only within the cluster, or fetching them from external secret management systems (e.g., HashiCorp Vault, AWS Secrets Manager).",
@@ -5983,11 +5983,11 @@
   {
     "q": "How do feature flags complement CI/CD and progressive delivery strategies like canary releases?",
     "opts": [
-      "Feature flags replace the need for CI/CD pipelines entirely.",
+      "Feature flags decide which container image each Pod runs.",
       "Feature flags turn features on or off without a redeployment.",
-      "Feature flags are used only for configuring infrastructure components.",
-      "Feature flags eliminate the need for version control systems.",
-      "Feature flags require manual code changes for every activation."
+      "Feature flags split traffic between two versions at the Ingress.",
+      "Feature flags mark which commits the pipeline has to build.",
+      "Feature flags need a code change each time a feature is enabled."
     ],
     "correct": 1,
     "expl": "Feature flags allow decoupling deployment from release. Code for new features can be deployed (via CI/CD) to production but remain hidden behind a flag. The feature can then be enabled for specific users (canary, A/B test) or gradually rolled out via a configuration change at runtime, without a new deployment.",
@@ -6001,7 +6001,7 @@
       "Rejection of the Pod by the scheduler",
       "Lower node cost with no added risk",
       "Resource exhaustion on the node",
-      "CPU throttling once usage passes the request",
+      "CPU throttling as soon as usage passes the request",
       "Automatic vertical scaling of the Pod"
     ],
     "correct": 2,
@@ -6124,7 +6124,7 @@
     "id": "q0417"
   },
   {
-    "q": "Which of the following is not a key metric for Site Reliability Engineers?",
+    "q": "Which of the following is not a standard SRE term for describing service levels?",
     "opts": [
       "Service level agreement (SLA)",
       "Service level indicator (SLI)",
@@ -6250,9 +6250,9 @@
   {
     "q": "What are the main parts of a Service Mesh?",
     "opts": [
-      "Ingress gateway and egress gateway",
+      "Ingress and egress gateways",
       "Data plane and control plane",
-      "Service registry and load balancer",
+      "Registry and load balancer",
       "Certificate authority and key store"
     ],
     "correct": 1,
@@ -6550,7 +6550,7 @@
     "id": "q0449"
   },
   {
-    "q": "How can you show the logs of a previously terminated container named ruby in the web-1 pod?",
+    "q": "How can you show the logs of the previous, terminated instance of the ruby container in the web-1 pod?",
     "opts": [
       "kubectl logs -c ruby web-1",
       "kubectl logs -f -c ruby web-1",
