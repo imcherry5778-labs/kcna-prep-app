@@ -16,13 +16,13 @@
   {
     "q": "etcd in a Kubernetes cluster is:",
     "opts": [
-      "A load balancer for API requests",
-      "A distributed, consistent key-value store holding all cluster state",
-      "A container runtime",
-      "The default ingress controller"
+      "A load balancer that spreads requests across API servers",
+      "A distributed key-value store that holds cluster state",
+      "A node agent that reports container state to the API server",
+      "A controller that moves actual state toward desired state"
     ],
     "correct": 1,
-    "expl": "etcd is the source of truth for the cluster: every object, every desired state, sits here. Losing etcd without a backup means losing the cluster state, which is why regular snapshots are critical.",
+    "expl": "etcd is the source of truth for the cluster: every object, every desired state, sits here. Losing etcd without a backup means losing the cluster state, which is why regular snapshots are critical. Reporting container state is the kubelet's job, and reconciling state is done by controllers.",
     "d": "k8s",
     "src": "curated",
     "id": "q0002"
@@ -44,10 +44,10 @@
   {
     "q": "A DaemonSet is best used when you need to:",
     "opts": [
-      "Run a batch job to completion",
-      "Run N replicas of a stateless web app",
-      "Run one pod per node (or subset of nodes) for cluster-wide agents",
-      "Run a one-shot task on a schedule"
+      "Run a batch job until a set number of pods succeed",
+      "Run a fixed number of stateless web app replicas",
+      "Run one copy of an agent pod on every node",
+      "Run a cleanup task on a recurring schedule"
     ],
     "correct": 2,
     "expl": "DaemonSets guarantee a pod on every (or selected) node — ideal for log shippers (Fluent Bit), metrics agents (node-exporter), and CNI plugins. Deployments handle stateless replicas; Jobs run to completion; CronJobs run on schedule.",
@@ -88,7 +88,7 @@
     "opts": [
       "Insufficient node CPU or memory",
       "Taints on nodes the pod does not tolerate",
-      "The container inside has crashed repeatedly",
+      "The container inside keeps crashing",
       "A PersistentVolumeClaim cannot be bound"
     ],
     "correct": 2,
@@ -184,13 +184,13 @@
   {
     "q": "A PersistentVolumeClaim (PVC) represents:",
     "opts": [
-      "A user's request for storage that binds to a PersistentVolume",
-      "A physical disk on a node",
-      "A backup of pod data",
-      "A compressed log archive"
+      "A user's request for storage",
+      "A storage volume provisioned by an administrator",
+      "A point-in-time copy of a volume",
+      "A template for provisioning new volumes"
     ],
     "correct": 0,
-    "expl": "PVCs decouple pods from the specifics of storage. A pod claims storage; the PVC binds to a matching PV (static or dynamically provisioned via a StorageClass). The pod never needs to know the storage backend.",
+    "expl": "PVCs decouple pods from the specifics of storage. A pod claims storage; the PVC binds to a matching PV (static or dynamically provisioned via a StorageClass). The pod never needs to know the storage backend. The provisioned volume itself is the PersistentVolume, a point-in-time copy is a VolumeSnapshot, and the provisioning template is the StorageClass.",
     "d": "k8s",
     "src": "curated",
     "id": "q0014"
@@ -257,7 +257,7 @@
       "Feature flags",
       "Non-sensitive env variables",
       "Application config files",
-      "Database passwords and API tokens"
+      "Passwords and API tokens"
     ],
     "correct": 3,
     "expl": "ConfigMaps store data in plaintext. For secrets, use Secrets, which (a) are handled with more care in logs and CLI output and (b) support at-rest encryption when configured.",
@@ -310,13 +310,13 @@
   {
     "q": "How do control plane components typically talk to worker nodes?",
     "opts": [
-      "Directly via SSH",
-      "Through the kubelet on each node, which watches the API server",
-      "Via etcd replication",
-      "Through kube-proxy only"
+      "Over SSH connections opened to each node",
+      "Through the API server, which each kubelet watches",
+      "Through etcd, which each kubelet reads directly",
+      "Through kube-proxy, which relays commands to nodes"
     ],
     "correct": 1,
-    "expl": "All communication funnels through the API server. Kubelets on nodes watch the API server for assignments and report status back. Components do not talk to each other directly.",
+    "expl": "The API server is the hub. The scheduler and controllers write their decisions to it, and each kubelet watches it for pods assigned to its node and reports status back. Only the API server reads and writes etcd. The API server also opens connections to the kubelet itself, for example for kubectl logs, exec, and port-forward.",
     "d": "k8s",
     "src": "curated",
     "id": "q0023"
@@ -338,13 +338,13 @@
   {
     "q": "RBAC permissions are granted by which pair of resources?",
     "opts": [
-      "Policies and Bindings",
-      "Roles/ClusterRoles and RoleBindings/ClusterRoleBindings",
+      "Policies and PolicyBindings",
+      "Roles and RoleBindings",
       "Users and Groups",
-      "Namespaces and Labels"
+      "ServiceAccounts and Secrets"
     ],
     "correct": 1,
-    "expl": "Roles define what can be done (namespaced) or ClusterRoles (cluster-scoped). Bindings attach those roles to subjects (users, groups, ServiceAccounts). You need both halves.",
+    "expl": "Roles (namespaced) and ClusterRoles (cluster-scoped) define what can be done. RoleBindings and ClusterRoleBindings attach those roles to subjects (users, groups, ServiceAccounts). You need both halves.",
     "d": "k8s",
     "src": "curated",
     "id": "q0025"
@@ -408,13 +408,13 @@
   {
     "q": "CNI plugins are responsible for:",
     "opts": [
-      "Assigning IPs and configuring pod network connectivity",
-      "Scheduling pods",
-      "Storing cluster state",
-      "Providing DNS"
+      "Connecting pods to the network",
+      "Scheduling pods onto nodes",
+      "Storing cluster state and objects",
+      "Resolving service names to IPs"
     ],
     "correct": 0,
-    "expl": "CNI plugins (Calico, Cilium, Flannel, Weave) set up pod network interfaces, assign IPs, and program routes. Every cluster picks one primary CNI.",
+    "expl": "CNI plugins (Calico, Cilium, Flannel, Antrea) set up pod network interfaces, assign IPs, and program routes. Every cluster picks one primary CNI. Name resolution is done by the cluster DNS (CoreDNS).",
     "d": "orch",
     "src": "curated",
     "id": "q0030"
@@ -450,13 +450,13 @@
   {
     "q": "A NetworkPolicy in Kubernetes:",
     "opts": [
-      "Is enforced automatically by the API server",
-      "Is enforced by the CNI plugin — and is silently ignored if the CNI does not support it",
-      "Only applies to ingress traffic",
-      "Replaces RBAC"
+      "Is enforced by the API server at admission time",
+      "Has no effect unless the CNI plugin enforces it",
+      "Applies to ingress traffic only, never to egress",
+      "Takes precedence over RBAC when the two conflict"
     ],
     "correct": 1,
-    "expl": "This is a gotcha. NetworkPolicy is a K8s resource, but enforcement is delegated to the CNI. Flannel does not enforce by default; Calico, Cilium, and Weave do. Apply a policy without an enforcing CNI and traffic flows freely.",
+    "expl": "This is a gotcha. NetworkPolicy is a K8s resource, but enforcement is delegated to the CNI. Flannel does not enforce by default; Calico and Cilium do. Apply a policy without an enforcing CNI and traffic flows freely.",
     "d": "orch",
     "src": "curated",
     "id": "q0033"
@@ -518,15 +518,15 @@
     "id": "q0037"
   },
   {
-    "q": "Which volume type is erased when the pod is removed from a node?",
+    "q": "Which volume type loses its data when the pod is removed from a node?",
     "opts": [
-      "PersistentVolume",
+      "persistentVolumeClaim",
       "emptyDir",
       "hostPath",
-      "configMap (mounted)"
+      "nfs"
     ],
     "correct": 1,
-    "expl": "emptyDir lives and dies with the pod. Useful for scratch space, intermediate processing, or sharing between containers in the same pod. For durability, use PVCs.",
+    "expl": "emptyDir lives and dies with the pod. Useful for scratch space, intermediate processing, or sharing between containers in the same pod. For durability, use PVCs. Data in an nfs volume or a hostPath directory stays where it is after the pod is gone.",
     "d": "orch",
     "src": "curated",
     "id": "q0038"
@@ -554,7 +554,7 @@
       "Managing container isolation"
     ],
     "correct": 2,
-    "expl": "Scheduling is kube-scheduler territory (control plane). Runtimes operate at the node level: image mgmt, lifecycle, isolation (via cgroups, namespaces), in cooperation with CNI and CSI plugins.",
+    "expl": "Scheduling is kube-scheduler territory (control plane). Runtimes operate at the node level: image mgmt, lifecycle, isolation (via cgroups, namespaces), calling CNI plugins for pod networking.",
     "d": "orch",
     "src": "curated",
     "id": "q0040"
@@ -745,12 +745,12 @@
     "q": "An SLO (Service Level Objective) is:",
     "opts": [
       "An external contract with penalties",
-      "An internal target for a service level indicator (e.g., 99.9% success over 30 days)",
-      "A current performance measurement",
-      "A Grafana dashboard"
+      "An internal target for reliability",
+      "A current measurement of performance",
+      "The amount of failure that is allowed"
     ],
     "correct": 1,
-    "expl": "SLI = what you measure. SLO = target for SLIs (internal). SLA = external contract (usually looser than SLO, with penalties). Error budget = allowable unreliability = 100% − SLO.",
+    "expl": "SLI = what you measure. SLO = internal target for an SLI (e.g., 99.9% success over 30 days). SLA = external contract (usually looser than SLO, with penalties). Error budget = allowable unreliability = 100% − SLO.",
     "d": "obs",
     "src": "curated",
     "id": "q0054"
@@ -829,7 +829,7 @@
     "q": "What is Tekton?",
     "opts": [
       "A service mesh providing mTLS and traffic management between services",
-      "A Kubernetes-native CI/CD framework whose pipelines are defined as CRDs and run as pods",
+      "A Kubernetes-native framework for building CI/CD pipelines",
       "A GitOps reconciliation controller that syncs manifests from Git to the cluster",
       "A workflow engine designed primarily for batch and data pipelines"
     ],
@@ -872,9 +872,9 @@
   {
     "q": "What is the primary role of kubelet on a worker node?",
     "opts": [
-      "To schedule Pods onto the node",
+      "To choose which Pods are scheduled onto the node",
       "To store the state of Pods running on the node",
-      "To ensure containers described in PodSpecs assigned to its node are running",
+      "To run the containers of Pods assigned to its node",
       "To manage network routing rules for Services",
       "To authenticate API requests originating from the node"
     ],
@@ -1037,11 +1037,11 @@
   {
     "q": "What is the relationship between a Deployment and a ReplicaSet?",
     "opts": [
-      "A ReplicaSet manages multiple Deployments",
+      "A ReplicaSet manages Deployments, which in turn manage Pods",
       "A Deployment watches ReplicaSets for scaling signals",
-      "A Deployment declaratively manages ReplicaSets to orchestrate Pod updates",
-      "ReplicaSets are used only for stateful applications, Deployments for stateless",
-      "They are independent controllers managing Pod lifecycles"
+      "A Deployment manages ReplicaSets, which in turn manage Pods",
+      "ReplicaSets are for stateful applications, Deployments for stateless ones",
+      "They are independent controllers that each manage their own Pods"
     ],
     "correct": 2,
     "expl": "A Deployment provides declarative updates for Pods and ReplicaSets. It creates and manages ReplicaSets, handling rolling updates or rollbacks by manipulating the desired replica count of underlying ReplicaSets. You typically interact with Deployments, not ReplicaSets directly.",
@@ -1143,7 +1143,7 @@
     "q": "What does it mean for the Kubernetes API to be \"declarative\"?",
     "opts": [
       "API calls must be made sequentially",
-      "Users specify the desired end state, not the steps to reach it",
+      "Users state the end result, not the steps to reach it",
       "The API only accepts YAML formatted requests",
       "API responses always include the full resource specification",
       "The API can only create resources, not update or delete them"
@@ -1159,12 +1159,12 @@
     "opts": [
       "ResourceQuotas",
       "NetworkPolicies",
-      "Taints on the Node and Tolerations on the Pod",
+      "Taints and Tolerations",
       "PodDisruptionBudgets",
       "PriorityClasses"
     ],
     "correct": 2,
-    "expl": "A Taint applied to a Node repels Pods. Pods can express Tolerations for specific taints, allowing them to be scheduled onto those nodes. This is commonly used to cordon nodes for maintenance or dedicate nodes for specific workloads.",
+    "expl": "A Taint applied to a Node repels Pods. Pods can express Tolerations for specific taints, allowing them to be scheduled onto those nodes. This is used to dedicate nodes to specific workloads, and kubectl cordon relies on it too: an unschedulable node gets the node.kubernetes.io/unschedulable:NoSchedule taint.",
     "d": "k8s",
     "src": "prep",
     "id": "q0082"
@@ -1187,14 +1187,14 @@
   {
     "q": "A StatefulSet is often preferred over a Deployment for running databases. Why?",
     "opts": [
-      "StatefulSets have simpler configuration",
-      "Deployments cannot use Persistent Storage",
-      "StatefulSets provide stable, unique network IDs and persistent storage per Pod",
-      "Deployments automatically handle database schema migrations",
-      "StatefulSets require less CPU and memory resources"
+      "StatefulSets replicate the data between Pods automatically",
+      "Deployments cannot mount PersistentVolumeClaims",
+      "StatefulSets give each Pod a stable identity and its own storage",
+      "Deployments restart every Pod at once when one of them fails",
+      "StatefulSets reserve dedicated nodes for database Pods"
     ],
     "correct": 2,
-    "expl": "StatefulSets provide guarantees crucial for stateful apps: stable network identifiers (e.g., db-0, db-1), stable persistent storage linked to each identity, and ordered, graceful deployment and scaling.",
+    "expl": "StatefulSets provide guarantees crucial for stateful apps: stable network identifiers (e.g., db-0, db-1), stable persistent storage linked to each identity, and ordered, graceful deployment and scaling. Replicating the data itself is still the database's job (or its operator's), and a Deployment can mount a PVC, but all its replicas share the same claim.",
     "d": "k8s",
     "src": "prep",
     "id": "q0085"
@@ -1219,12 +1219,12 @@
     "opts": [
       "kubectl get pod <pod-name> --logs",
       "kubectl describe pod <pod-name>",
-      "kubectl logs <pod-name> [-c <container-name>]",
+      "kubectl logs <pod-name> -c <container-name>",
       "kubectl attach <pod-name> -c <container-name>",
       "kubectl exec <pod-name> -- tail /var/log/messages"
     ],
     "correct": 2,
-    "expl": "kubectl logs fetches the logs (stdout/stderr) from a specified container within a Pod. The -c flag is needed if the Pod has multiple containers.",
+    "expl": "kubectl logs fetches the logs (stdout/stderr) from a specified container within a Pod. The -c flag selects the container when the Pod has more than one. kubectl attach connects to the running process and shows only new output, not the stored log.",
     "d": "k8s",
     "src": "prep",
     "id": "q0087"
@@ -1232,9 +1232,9 @@
   {
     "q": "What is the function of an Admission Controller in the Kubernetes API request lifecycle?",
     "opts": [
-      "To authenticate the user making the request",
-      "To authorize the requested operation",
-      "To mutate or validate API objects before they are persisted in etcd",
+      "To authenticate the user or service making the request",
+      "To decide whether RBAC permits the requested operation",
+      "To change or validate objects before they are stored",
       "To schedule the Pod onto a suitable node",
       "To route network traffic to the correct Pod"
     ],
@@ -1305,16 +1305,16 @@
     "id": "q0092"
   },
   {
-    "q": "If multiple Pods need to share persistent data, which volume type allows simultaneous mounting by multiple Pods (potentially with read/write access)?",
+    "q": "Pods on different nodes need to read and write the same persistent data at the same time. Which volume fits?",
     "opts": [
-      "hostPath",
-      "emptyDir",
-      "A PersistentVolume with an accessMode like ReadWriteMany (RWX)",
-      "secret volume",
-      "configMap volume"
+      "hostPath volume on each node",
+      "emptyDir volume backed by memory",
+      "PersistentVolume with ReadWriteMany",
+      "PersistentVolume with ReadWriteOncePod",
+      "configMap volume shared by the Pods"
     ],
     "correct": 2,
-    "expl": "PersistentVolumes (PVs) represent external storage. Their accessModes define how they can be mounted. ReadWriteOnce (RWO) allows mounting by a single node, while ReadWriteMany (RWX) allows simultaneous read/write mounting by multiple nodes (requires a capable storage backend like NFS).",
+    "expl": "PersistentVolumes (PVs) represent external storage. Their accessModes define how they can be mounted. ReadWriteOnce (RWO) allows mounting by a single node, while ReadWriteMany (RWX) allows simultaneous read/write mounting by multiple nodes (requires a capable storage backend like NFS). ReadWriteOncePod (RWOP) is stricter still and allows only one Pod. A hostPath or emptyDir volume is local to one node, and configMap volumes are mounted read-only.",
     "d": "k8s",
     "src": "prep",
     "id": "q0093"
@@ -1338,13 +1338,13 @@
     "q": "What is the purpose of a LimitRange object within a Namespace?",
     "opts": [
       "To limit the total resource usage of the entire Namespace",
-      "To set default resource requests/limits for containers and validate min/max bounds",
+      "To set default, minimum and maximum resources per container",
       "To restrict network traffic between Pods in the Namespace",
       "To control which users can create resources in the Namespace",
-      "To define storage quotas for PersistentVolumeClaims"
+      "To cap the number of Pods the Namespace may contain"
     ],
     "correct": 1,
-    "expl": "A LimitRange operates at the container/Pod level within a Namespace. It can enforce minimum/maximum resource constraints and specify default request/limit values if they aren't explicitly set in the Pod spec. ResourceQuota limits the Namespace total.",
+    "expl": "A LimitRange operates at the container/Pod level within a Namespace. It can enforce minimum/maximum resource constraints and specify default request/limit values if they aren't explicitly set in the Pod spec. ResourceQuota limits the Namespace totals, such as total CPU or the number of Pods.",
     "d": "k8s",
     "src": "prep",
     "id": "q0095"
@@ -1383,10 +1383,10 @@
     "q": "What is the concept of \"desired state reconciliation\" fundamental to Kubernetes?",
     "opts": [
       "Users manually reconcile cluster state using kubectl.",
-      "Controllers continuously observe and work to match actual state to declared state.",
+      "Controllers keep working to match actual state to declared state.",
       "etcd automatically corrects discrepancies between desired and actual state.",
-      "kubelet reconciles container state based solely on node health.",
-      "The API server rejects any configuration that deviates from the current state."
+      "kubelets roll back any change that makes a node unhealthy.",
+      "The API server rejects any change that deviates from current state."
     ],
     "correct": 1,
     "expl": "This is the core operational principle. Users declare the desired state (via API objects), and various controllers run loops comparing this desired state with the actual observed state, taking corrective actions (creating/deleting/updating resources) to close the gap.",
@@ -1419,7 +1419,7 @@
       "secret"
     ],
     "correct": 2,
-    "expl": "An emptyDir volume is created when a Pod is assigned to a node and exists for as long as that Pod runs there. Its contents are lost when the Pod is removed from the node. Because all containers in the Pod can mount it at the same path, it is ideal as scratch space or for sharing files between containers within a single Pod.",
+    "expl": "An emptyDir volume is created when a Pod is assigned to a node and exists for as long as that Pod runs there. Its contents are lost when the Pod is removed from the node. Because all containers in the Pod can mount it, at the same or different paths, it is ideal as scratch space or for sharing files between containers within a single Pod.",
     "d": "k8s",
     "src": "prep",
     "id": "q0100"
@@ -1427,14 +1427,14 @@
   {
     "q": "Which Kubernetes API endpoint would kubectl get pods likely interact with?",
     "opts": [
-      "/api/v1/nodes",
+      "/api/v1/nodes/{node}/pods",
       "/api/v1/namespaces/{namespace}/pods",
-      "/apis/apps/v1/deployments",
-      "/healthz",
-      "/metrics"
+      "/apis/apps/v1/namespaces/{namespace}/pods",
+      "/apis/apps/v1/namespaces/{namespace}/deployments",
+      "/apis/metrics.k8s.io/v1beta1/pods"
     ],
     "correct": 1,
-    "expl": "kubectl translates resource types into REST paths against the Kubernetes API server. Pods are part of the core API group (no group name), so they live under /api/v1, and because Pods are namespaced the full path is /api/v1/namespaces/{namespace}/pods. Deployments belong to the apps group (/apis/apps/v1/...), while /healthz and /metrics are server-level endpoints, not resource collections.",
+    "expl": "kubectl translates resource types into REST paths against the Kubernetes API server. Pods are part of the core API group (no group name), so they live under /api/v1, and because Pods are namespaced the full path is /api/v1/namespaces/{namespace}/pods. The /apis/apps/v1 paths belong to the apps group, which holds Deployments but not Pods, and /apis/metrics.k8s.io is what kubectl top uses.",
     "d": "k8s",
     "src": "prep",
     "id": "q0101"
@@ -1502,9 +1502,9 @@
   {
     "q": "What is the primary purpose of using annotations on Kubernetes resources?",
     "opts": [
-      "To select resources for operations (like Services selecting Pods)",
+      "To let Services select the Pods they send traffic to",
       "To define resource constraints and quotas",
-      "To attach arbitrary non-identifying metadata (often used by tools)",
+      "To attach metadata that is not used for selection",
       "To specify the desired number of replicas for a workload",
       "To enforce security policies on Pods"
     ],
@@ -1517,11 +1517,11 @@
   {
     "q": "In a typical Kubernetes cluster setup, where does the kube-scheduler run?",
     "opts": [
-      "On every worker node",
-      "As a Pod managed by a DaemonSet",
-      "As a static Pod or systemd service on a control plane node",
-      "Inside the etcd cluster",
-      "As part of the kubelet binary"
+      "As a system service on every worker node",
+      "As a Deployment spread across the worker nodes",
+      "As a static Pod on a control plane node",
+      "As a thread inside the leader etcd process",
+      "As part of the kubelet binary on each node"
     ],
     "correct": 2,
     "expl": "The kube-scheduler is a critical control plane component. It usually runs directly on a control plane node, often managed as a static Pod (defined by a manifest file read by the kubelet on the control plane node) or as a system service.",
@@ -1564,7 +1564,7 @@
     "opts": [
       "Role grants permissions to users, ClusterRole to ServiceAccounts.",
       "Role is for read-only access, ClusterRole for write access.",
-      "Role is namespaced, ClusterRole is cluster-wide.",
+      "Role is limited to one namespace, ClusterRole is cluster-wide.",
       "Role defines permissions, ClusterRole binds permissions to subjects.",
       "Role is for built-in components, ClusterRole for custom resources."
     ],
@@ -1578,13 +1578,13 @@
     "q": "Which Kubernetes networking component is responsible for ensuring that traffic sent to a Service's IP address is correctly routed to one of its backing Pods?",
     "opts": [
       "CNI plugin",
-      "kube-dns / CoreDNS",
+      "CoreDNS",
       "kube-proxy",
       "Ingress controller",
-      "The API server's endpoint controller."
+      "EndpointSlice controller"
     ],
     "correct": 2,
-    "expl": "kube-proxy runs on each node and maintains network rules (e.g., using iptables, IPVS) that implement Kubernetes Services. It watches the API server for Service and EndpointSlice changes and updates these rules accordingly.",
+    "expl": "kube-proxy runs on each node and maintains network rules (e.g., using iptables, IPVS) that implement Kubernetes Services. It watches the API server for Service and EndpointSlice changes and updates these rules accordingly. CoreDNS only resolves the Service name to its IP, and the EndpointSlice controller only records which Pods back the Service.",
     "d": "orch",
     "src": "prep",
     "id": "q0111"
@@ -1654,9 +1654,9 @@
     "opts": [
       "To provide an identity for human users to log into the cluster.",
       "To define permissions for accessing Kubernetes API resources.",
-      "To provide a distinct identity for processes running inside Pods to interact with the API.",
+      "To give processes in Pods an identity for calling the API.",
       "To securely store API tokens and certificates for external services.",
-      "To encrypt network traffic between Pods."
+      "To encrypt the network traffic between Pods with certificates."
     ],
     "correct": 2,
     "expl": "ServiceAccounts are meant for processes within Pods, giving them an identity that can be authenticated by the API server and authorized via RBAC to perform specific actions. Human users typically use regular user accounts or external identity providers.",
@@ -1668,7 +1668,7 @@
     "q": "What role does the Container Network Interface (CNI) play in Kubernetes networking?",
     "opts": [
       "It defines the API for how kube-proxy implements Services.",
-      "It provides a specification for writing plugins to configure network interfaces for Pods.",
+      "It defines how plugins configure the network interfaces of Pods.",
       "It manages DNS resolution for Services and Pods within the cluster.",
       "It enforces network policies to restrict traffic flow between Pods.",
       "It provides a secure tunnel for control plane communication."
@@ -1712,11 +1712,11 @@
   {
     "q": "How does declarative configuration, a common feature in container orchestration, improve system reliability compared to imperative commands?",
     "opts": [
-      "It executes commands faster.",
-      "It allows users to specify the exact sequence of operations for desired outcomes.",
-      "It describes the desired state, allowing the orchestrator to continuously reconcile.",
-      "It requires less YAML or JSON to define resources.",
-      "It automatically selects the most performant hardware."
+      "It runs the same commands faster and in parallel.",
+      "It lets users set the exact sequence of operations to perform.",
+      "It lets the orchestrator detect and correct drift.",
+      "It needs less YAML or JSON to define the same resources.",
+      "It blocks any change to a resource after it is created."
     ],
     "correct": 2,
     "expl": "With declarative configuration, users define the desired end state. The orchestrator then works to achieve and maintain this state, automatically correcting drift. This is more robust than imperative commands which specify how to do something and don't inherently handle drift.",
@@ -1817,11 +1817,11 @@
   {
     "q": "What is the primary purpose of Secrets in Kubernetes, and how are they typically made available to Pods?",
     "opts": [
-      "To store arbitrary non-sensitive configuration; as environment variables or files.",
-      "To store sensitive data (e.g., passwords, tokens); as environment variables or volume mounts.",
+      "To store non-sensitive configuration; as environment variables or files.",
+      "To store sensitive data; as environment variables or mounted files.",
       "To define network policies; applied directly by kubelet.",
-      "To store TLS certificates for Ingress; only used by Ingress controllers.",
-      "To store container image pull credentials; only used by kubelet."
+      "To store TLS certificates for Ingress; read only by Ingress controllers.",
+      "To store credentials for pulling images; read only by the kubelet."
     ],
     "correct": 1,
     "expl": "Secrets are designed for sensitive information. While they can be used for image pull credentials, their broader use is for application secrets. They are base64 encoded (not encrypted by default in etcd) and can be mounted as files into Pods or exposed as environment variables.",
@@ -1923,7 +1923,7 @@
     "q": "Which component of a Service Mesh architecture is typically injected as a sidecar container into application Pods?",
     "opts": [
       "The control plane's central policy manager.",
-      "The data plane proxy (e.g., Envoy, Linkerd2-proxy).",
+      "The data plane proxy that carries service traffic.",
       "The certificate authority for issuing mTLS certificates.",
       "The metrics collection and aggregation server.",
       "The UI dashboard for visualizing mesh topology."
@@ -1955,11 +1955,11 @@
       "The PVC remains in a Pending state indefinitely or until the class is created.",
       "Kubernetes automatically creates a default StorageClass and uses it.",
       "The Pod attempting to use the PVC will fail to start with a network error.",
-      "The PVC will use any available PersistentVolume regardless of its StorageClass.",
+      "The PVC binds to any free PersistentVolume, whatever its StorageClass.",
       "The request defaults to using hostPath storage on the assigned node."
     ],
     "correct": 0,
-    "expl": "If a PVC specifies a StorageClass that doesn't exist, and no default StorageClass is able to fulfill the request, the PVC will remain in the Pending state because no storage can be dynamically provisioned to satisfy its requirements.",
+    "expl": "If a PVC names a StorageClass that doesn't exist, nothing can provision a volume for it, so it stays Pending. The default StorageClass is not used as a fallback: it only applies to PVCs that do not name a class at all.",
     "d": "orch",
     "src": "prep",
     "id": "q0136"
@@ -1999,7 +1999,7 @@
     "opts": [
       "By encrypting all API communication by default.",
       "By ensuring all Pods run with minimal resource requests and limits.",
-      "By allowing administrators to grant users/ServiceAccounts only necessary permissions.",
+      "By letting admins grant each subject only the rights it needs.",
       "By automatically rotating credentials for ServiceAccounts.",
       "By restricting network access between namespaces."
     ],
@@ -2013,10 +2013,10 @@
     "q": "What is the concept of a \"control plane\" in a Service Mesh architecture?",
     "opts": [
       "The set of sidecar proxies running alongside application containers.",
-      "The central components that manage and configure the data plane proxies.",
-      "The application code responsible for handling business logic.",
-      "The underlying Kubernetes cluster nodes.",
-      "The network infrastructure connecting the cluster to the internet."
+      "The components that configure the data plane proxies.",
+      "The ingress gateway that admits external traffic into the mesh.",
+      "The Kubernetes nodes that run the API server and etcd.",
+      "The CNI plugin that gives every Pod in the mesh an IP address."
     ],
     "correct": 1,
     "expl": "The Service Mesh control plane (e.g., Istiod in Istio) provides the management functions. It configures the data plane proxies (sidecars) with policies, collects telemetry from them, and manages service discovery and certificate rotation within the mesh.",
@@ -2134,7 +2134,7 @@
     "opts": [
       "It provides a stable ClusterIP for load balancing.",
       "It automatically creates an external load balancer for the Service.",
-      "It allows direct Pod IP discovery via DNS, often used with StatefulSets.",
+      "It lets clients look up the individual Pod IPs in DNS.",
       "It encrypts all traffic to the Pods it selects.",
       "It exposes Pods on every node using a fixed NodePort."
     ],
@@ -2507,11 +2507,11 @@
   {
     "q": "A Site Reliability Engineer (SRE) working with a Kubernetes platform would likely focus most on which area?",
     "opts": [
-      "Designing the user interface for end-user applications.",
-      "Automating platform operations, ensuring reliability/SLOs, and managing incident response.",
-      "Writing feature code for the core business applications running on the platform.",
-      "Defining the marketing strategy for the company's cloud native services.",
-      "Choosing which programming language application developers should use."
+      "Designing the user interface of customer-facing applications.",
+      "Automating operations and keeping services within their SLOs.",
+      "Writing features for the business applications on the platform.",
+      "Negotiating prices and contracts with cloud providers.",
+      "Choosing the programming languages that developers may use."
     ],
     "correct": 1,
     "expl": "SREs apply software engineering principles to infrastructure and operations problems. They focus on automating tasks, measuring and meeting Service Level Objectives (SLOs) for platform reliability, improving monitoring/alerting, and handling incidents efficiently.",
@@ -2535,7 +2535,7 @@
     "id": "q0174"
   },
   {
-    "q": "If you need to automatically scale your Kubernetes cluster by adding/removing nodes based on overall resource pressure, which component is responsible?",
+    "q": "Which component automatically adds nodes to a Kubernetes cluster when Pods cannot be scheduled, and removes nodes that are underused?",
     "opts": [
       "Horizontal Pod Autoscaler (HPA)",
       "Vertical Pod Autoscaler (VPA)",
@@ -2544,7 +2544,7 @@
       "metrics-server"
     ],
     "correct": 2,
-    "expl": "The Cluster Autoscaler specifically monitors for unschedulable Pods (due to resource constraints) and interacts with the underlying infrastructure (e.g., cloud provider) to add more nodes. It also consolidates workloads and removes underutilized nodes.",
+    "expl": "The Cluster Autoscaler watches for Pods that cannot be scheduled because no node has enough free resources, and asks the underlying infrastructure (e.g., the cloud provider) for more nodes. It also removes underutilized nodes when their Pods fit elsewhere. HPA changes the number of Pods and VPA changes their resource requests; neither changes the number of nodes.",
     "d": "arch",
     "src": "prep",
     "id": "q0175"
@@ -2884,7 +2884,7 @@
     "opts": [
       "Reduced complexity for application developers writing business logic.",
       "Improved performance compared to non-standardized components.",
-      "Modularity and interchangeability of components, fostering choice and innovation.",
+      "Modular components that can be swapped for one another.",
       "Automatic security patching for all involved components.",
       "Consolidation of all functions into the kubelet binary."
     ],
@@ -3182,11 +3182,11 @@
   {
     "q": "What is the concept of \"showback\" or \"chargeback\" in cloud cost management, often enabled by observability data?",
     "opts": [
-      "Showing users the real-time stock price of the cloud provider.",
-      "Charging users based on the number of dashboards they create.",
-      "Allocating infrastructure costs back to the specific teams or applications that consumed the resources.",
-      "Showing developers feedback on their code quality based on metrics.",
-      "Charging a flat fee per namespace regardless of usage."
+      "Showing how much reserved capacity is unused in each region.",
+      "Charging customers a penalty when they exceed their quota.",
+      "Attributing infrastructure costs to the teams that used it.",
+      "Showing developers how each code change affects latency.",
+      "Refunding customers when a service misses its availability target."
     ],
     "correct": 2,
     "expl": "Showback (reporting usage/cost) and Chargeback (actually billing internally) involve attributing shared infrastructure costs to the consuming business units, teams, or applications. This requires observability data (resource usage metrics, labels/tags) to correlate consumption with specific owners.",
@@ -3317,9 +3317,9 @@
     "q": "How might analyzing network egress data, often available via cloud provider monitoring or specialized tools, help control costs?",
     "opts": [
       "By optimizing DNS resolution times within the cluster.",
-      "By identifying unexpected or excessive data transfer out of the cluster/cloud, which often incurs costs.",
+      "By revealing unexpected outbound transfer that is billed.",
       "By improving the efficiency of the CNI plugin's IP address allocation.",
-      "By reducing the number of LoadBalancer services used.",
+      "By reducing the number of LoadBalancer Services in use.",
       "By increasing the MTU size for Pod network interfaces."
     ],
     "correct": 1,
@@ -3738,12 +3738,12 @@
     "opts": [
       "To build container images from source code committed to Git.",
       "To run automated tests against application code in Git.",
-      "To continuously monitor the Git repository and reconcile the cluster state to match the desired state in Git.",
-      "To provide a web UI for developers to manually apply manifests to the cluster.",
-      "To manage user access control to the Git repository."
+      "To keep the cluster in sync with the state declared in Git.",
+      "To give developers a web UI for applying manifests by hand.",
+      "To write manual changes in the cluster back to the Git repository."
     ],
     "correct": 2,
-    "expl": "The GitOps operator runs in the cluster and acts as the reconciliation engine. It detects differences between the desired state defined in Git and the actual state in the cluster, then takes action (e.g., using kubectl apply) to converge the cluster state towards the desired state.",
+    "expl": "The GitOps operator runs in the cluster and acts as the reconciliation engine. It detects differences between the desired state defined in Git and the actual state in the cluster, then takes action (e.g., using kubectl apply) to converge the cluster state towards the desired state. The sync goes one way: manual changes in the cluster are reported as drift or reverted, not written back to Git.",
     "d": "del",
     "src": "prep",
     "id": "q0255"
@@ -3783,12 +3783,12 @@
     "opts": [
       "The CI server pushes changes directly to the Kubernetes API server.",
       "The developer manually runs kubectl apply from their workstation.",
-      "The GitOps operator running inside the cluster pulls changes from the Git repository.",
-      "An external webhook triggers the update based on Git commits.",
+      "An operator in the cluster fetches changes from Git.",
+      "A Git hook runs kubectl apply after each merge.",
       "The Git repository pushes changes directly to the cluster nodes."
     ],
     "correct": 2,
-    "expl": "In the pull model, the GitOps operator deployed within the cluster periodically checks the Git repository for changes or receives webhook notifications. It then \"pulls\" the manifests and applies them to the same cluster where it's running. This is generally considered more secure than external systems pushing changes in.",
+    "expl": "In the pull model, the GitOps operator deployed within the cluster periodically checks the Git repository for changes or is told by a webhook to check sooner. It then \"pulls\" the manifests and applies them to the same cluster where it's running. This is generally considered more secure than external systems pushing changes in.",
     "d": "del",
     "src": "prep",
     "id": "q0258"
@@ -4005,14 +4005,14 @@
   {
     "q": "What security practice should be integrated into a CI pipeline dealing with container images?",
     "opts": [
-      "Disabling all network access for the CI runner.",
-      "Storing plain-text API keys directly in the pipeline script.",
-      "Scanning container images for known vulnerabilities (CVEs) using tools like Trivy, Clair, or Snyk.",
-      "Granting the CI runner root privileges on the build host.",
-      "Bypassing all automated tests to speed up the build process."
+      "Baking registry credentials into the image so nodes can pull it.",
+      "Base64-encoding API keys before committing them to the repository.",
+      "Scanning built images for known vulnerabilities before deployment.",
+      "Tagging every build as latest so that clusters pick up fixes.",
+      "Running the CI runner in privileged mode to isolate image builds."
     ],
     "correct": 2,
-    "expl": "Integrating automated vulnerability scanning into the CI pipeline helps identify and potentially block images with known security flaws before they are pushed to a registry or deployed. This is a crucial step in securing the software supply chain.",
+    "expl": "Integrating automated vulnerability scanning (Trivy, Grype, Clair, etc.) into the CI pipeline helps identify and potentially block images with known security flaws before they are pushed to a registry or deployed. This is a crucial step in securing the software supply chain. Base64 is not encryption, and privileged mode weakens isolation instead of adding it.",
     "d": "del",
     "src": "prep",
     "id": "q0273"
@@ -4157,8 +4157,8 @@
     "opts": [
       "The final, generally available (GA) version of the software.",
       "An unstable nightly build intended only for internal testing.",
-      "A version believed to be stable and potentially the final release, undergoing final testing.",
-      "A prototype version demonstrating initial concepts.",
+      "A feature-complete build in final testing before release.",
+      "An early prototype that demonstrates the initial concepts.",
       "A security patch applied to a previous release."
     ],
     "correct": 2,
@@ -4217,7 +4217,7 @@
     "opts": [
       "The process of merging multiple Git branches into one.",
       "The act of manually applying configuration changes to the cluster.",
-      "The process where the GitOps operator brings the actual cluster state into alignment with the desired state defined in Git.",
+      "The operator bringing the cluster state in line with Git.",
       "The final stage of a CI pipeline where tests are run.",
       "The point where application performance meets SLO targets."
     ],
@@ -4230,14 +4230,14 @@
   {
     "q": "Which Kubernetes feature allows performing updates with zero downtime by incrementally replacing old Pods with new ones?",
     "opts": [
-      "StatefulSet update strategies.",
-      "Job completions.",
-      "Deployment rolling update strategy.",
-      "DaemonSet node affinity rules.",
-      "ResourceQuota limits."
+      "StatefulSet volume claim templates.",
+      "Job parallelism and completions.",
+      "Deployment RollingUpdate strategy.",
+      "Deployment Recreate strategy.",
+      "PodDisruptionBudget minAvailable setting."
     ],
     "correct": 2,
-    "expl": "The default strategy for Kubernetes Deployments is RollingUpdate. It gradually replaces old Pods with new ones, ensuring a minimum number of Pods remain available throughout the process, thus enabling zero-downtime updates.",
+    "expl": "The default strategy for Kubernetes Deployments is RollingUpdate. It gradually replaces old Pods with new ones, ensuring a minimum number of Pods remain available throughout the process, thus enabling zero-downtime updates. The Recreate strategy instead stops all old Pods first, which causes downtime. A PodDisruptionBudget limits voluntary evictions and does not perform updates.",
     "d": "k8s",
     "src": "prep",
     "id": "q0288"
@@ -4288,13 +4288,13 @@
     "id": "q0291"
   },
   {
-    "q": "What is a common trigger for a Continuous Integration pipeline?",
+    "q": "What most commonly triggers a Continuous Integration pipeline?",
     "opts": [
-      "A schedule running once per week.",
-      "A manual button click by the project manager.",
-      "A code commit pushed to the version control repository (e.g., Git).",
-      "A new vulnerability discovered in a base image.",
-      "A successful deployment to the production environment."
+      "A weekly schedule set by the release manager.",
+      "A manual approval from the project manager.",
+      "A commit pushed to the source repository.",
+      "A new vulnerability reported in a base image.",
+      "A successful deployment to production."
     ],
     "correct": 2,
     "expl": "The most common trigger for a CI pipeline is a push event to the Git repository (e.g., pushing commits to a feature branch or merging a pull request). This ensures that every code change automatically initiates the build and test process.",
@@ -4309,10 +4309,10 @@
       "Security considerations regarding cluster API access.",
       "The container image registry vendor used by the team.",
       "The Kubernetes minor version running on the cluster.",
-      "The choice of YAML versus JSON for manifest files."
+      "The use of Helm versus Kustomize for rendering the manifests."
     ],
     "correct": 1,
-    "expl": "The pull vs push decision is driven by factors like who initiates the connection (security/network exposure of the cluster API), how well it scales to many clusters, and where the Git repository sits relative to the cluster. The application's programming language, registry vendor, K8s minor version, and manifest serialization format are not relevant to that choice.",
+    "expl": "The pull vs push decision is driven by factors like who initiates the connection (security/network exposure of the cluster API), how well it scales to many clusters, and where the Git repository sits relative to the cluster. The application's programming language, registry vendor, K8s minor version, and manifest templating tool are not relevant to that choice.",
     "d": "del",
     "src": "prep",
     "id": "q0293"
@@ -4333,13 +4333,13 @@
     "id": "q0294"
   },
   {
-    "q": "What is the role of idempotency in automated application delivery?",
+    "q": "What does idempotency mean in automated application delivery?",
     "opts": [
-      "Ensuring that operations always produce different results each time they are run.",
-      "Ensuring that performing the same operation multiple times produces the same result as performing it once.",
-      "Making sure that configuration files are stored only in memory.",
-      "Requiring manual intervention for every deployment step.",
-      "Idempotency relates only to database transaction management."
+      "Running several operations in parallel without conflicts.",
+      "Running the same operation again leaves the same end state.",
+      "Undoing all completed steps when one deployment step fails.",
+      "Running every deployment step exactly once, even after errors.",
+      "Running the steps of a deployment in a fixed order."
     ],
     "correct": 1,
     "expl": "Idempotency is crucial for reliable automation. If a deployment script or GitOps reconciliation can be run multiple times without unintended side effects (i.e., applying the same state multiple times results in the same final state), it makes the automation safer and more resilient to transient failures or reruns. kubectl apply is designed to be idempotent.",
@@ -4348,16 +4348,16 @@
     "id": "q0295"
   },
   {
-    "q": "How can secrets (e.g., API keys, passwords) be securely injected into Pods managed via GitOps without storing plain text in Git?",
+    "q": "How can secrets such as API keys be delivered to Pods managed via GitOps without storing them in plain text in Git?",
     "opts": [
-      "By embedding secrets directly within the container image layers.",
-      "Using tools like Sealed Secrets (encrypts secrets in Git, decrypted by a controller in-cluster) or referencing external secret managers (e.g., Vault).",
-      "Storing secrets as plain text ConfigMaps in Git.",
-      "Passing secrets as command-line arguments to the GitOps operator.",
-      "Disabling secrets management entirely for simplicity."
+      "Bake them into the container image and reference that image in Git.",
+      "Commit them encrypted and let a controller in the cluster decrypt them.",
+      "Base64-encode them in a Secret manifest before committing it to Git.",
+      "Commit them in a ConfigMap and restrict who can read it with RBAC.",
+      "Pass them as command-line arguments when the GitOps operator starts."
     ],
     "correct": 1,
-    "expl": "Secure secret management in GitOps requires mechanisms to avoid plain text in Git. Common solutions involve in-cluster decryption of encrypted secrets stored in Git (Sealed Secrets, Mozilla SOPS) or using operators/injectors that fetch secrets directly from systems like HashiCorp Vault, AWS Secrets Manager, etc., at deploy time.",
+    "expl": "Secure secret management in GitOps means keeping plain text out of Git. One common solution is to commit encrypted secrets that are decrypted in the cluster (Sealed Secrets, or SOPS with Flux). The other is to commit only a reference and let an operator such as External Secrets fetch the value from HashiCorp Vault, AWS Secrets Manager, etc. Base64 is an encoding, not encryption, so a committed Secret manifest is as good as plain text, and a secret baked into an image can be read by anyone who can pull it.",
     "d": "del",
     "src": "prep",
     "id": "q0296"
@@ -4442,12 +4442,12 @@
     "opts": [
       "Container image version",
       "restartPolicy",
-      "Resource requests (CPU and memory)",
+      "Resource requests",
       "serviceAccountName",
-      "labels"
+      "Resource limits"
     ],
     "correct": 2,
-    "expl": "The kube-scheduler filters nodes based on whether they can satisfy the Pod's resource requests (CPU, memory; limits are not used for this check), along with constraints like nodeSelector, affinity, and taints/tolerations. It then ranks the remaining nodes using priority functions.",
+    "expl": "The kube-scheduler filters nodes based on whether they can satisfy the Pod's resource requests (CPU, memory; limits are not used for this check), along with constraints like nodeSelector, affinity, and taints/tolerations. It then ranks the remaining nodes with scoring plugins.",
     "d": "k8s",
     "src": "prep",
     "id": "q0302"
@@ -4531,10 +4531,10 @@
     "q": "In Kubernetes, what is the primary role of Role-Based Access Control (RBAC)?",
     "opts": [
       "To define network traffic flow between Pods",
-      "To manage secure storage of sensitive data like passwords",
-      "To control user and service account access to API resources",
-      "To assign static IP addresses to Services",
-      "To encrypt container images at rest"
+      "To encrypt sensitive data such as passwords at rest",
+      "To control who can perform which actions on API resources",
+      "To limit how much CPU and memory each namespace can request",
+      "To verify container image signatures at admission"
     ],
     "correct": 2,
     "expl": "RBAC regulates access to Kubernetes API resources based on the roles of individual users or service accounts within the cluster, ensuring users only perform actions they are authorized for.",
@@ -4682,7 +4682,7 @@
     "opts": [
       "Logs",
       "Metrics",
-      "Traces (Distributed Tracing)",
+      "Traces",
       "Events",
       "Alerts"
     ],
@@ -4845,11 +4845,11 @@
   {
     "q": "Which of the following best describes the concept of \"desired state\" in Kubernetes?",
     "opts": [
-      "The current operational status of cluster nodes",
-      "The configuration specified by the user for their resources",
-      "The real-time metrics collected by Prometheus",
-      "The log output generated by running containers",
-      "The network policies applied to Pods"
+      "The operational status currently reported by cluster nodes",
+      "The configuration a user declares for their resources",
+      "The real-time metrics that Prometheus collects from Pods",
+      "The spare capacity the cluster keeps ready for new Pods",
+      "The last healthy version that Kubernetes rolls back to"
     ],
     "correct": 1,
     "expl": "Users define the desired state of their applications and infrastructure via Kubernetes API objects (e.g., in YAML files). Kubernetes controllers then continuously work to make the actual state of the cluster match this desired state.",
@@ -4878,11 +4878,11 @@
       "apply runs entirely client-side without contacting the API server",
       "apply automatically creates a Namespace if one is missing",
       "apply bypasses admission controllers, while create enforces them",
-      "apply records a last-applied-configuration annotation and uses it to compute three-way merge patches on subsequent runs",
-      "apply is faster than create for large manifests"
+      "apply records what it applied so that later runs can merge changes",
+      "apply deletes and recreates the object, while create edits it in place"
     ],
     "correct": 3,
-    "expl": "kubectl apply records the applied configuration in the kubectl.kubernetes.io/last-applied-configuration annotation. On subsequent applies, it uses a three-way merge between the previous, live, and new configurations to compute a patch, enabling declarative updates. kubectl create simply creates the resource and fails if it already exists.",
+    "expl": "By default, kubectl apply records the applied configuration in the kubectl.kubernetes.io/last-applied-configuration annotation. On subsequent applies, it uses a three-way merge between the previous, live, and new configurations to compute a patch, enabling declarative updates. kubectl create simply creates the resource and fails if it already exists.",
     "d": "k8s",
     "src": "prep",
     "id": "q0331"
@@ -4891,7 +4891,7 @@
     "q": "In the context of container security, what does \"least privilege\" primarily refer to?",
     "opts": [
       "Running containers with minimal resource requests",
-      "Granting containers only the permissions they absolutely need",
+      "Granting containers only the permissions they need",
       "Using the smallest possible base container images",
       "Limiting network access to containers",
       "Encrypting all data within the container"
@@ -4995,11 +4995,11 @@
   {
     "q": "What is a key advantage of using GitOps for managing Kubernetes deployments compared to traditional CI/CD push-based deployments?",
     "opts": [
-      "GitOps pipelines are significantly faster to execute.",
-      "GitOps eliminates the need for container registries.",
-      "GitOps enhances security by reducing direct cluster access for CI.",
-      "GitOps does not require YAML manifests for resources.",
-      "GitOps is only suitable for small-scale deployments."
+      "GitOps pipelines need fewer stages, so releases finish faster.",
+      "GitOps builds images in the cluster, so no registry is needed.",
+      "GitOps keeps cluster credentials out of the CI system.",
+      "GitOps generates manifests from the live state of the cluster.",
+      "GitOps lets engineers fix production without making a commit."
     ],
     "correct": 2,
     "expl": "In GitOps, the CI system typically pushes an image to a registry and updates a Git repo. An agent inside the cluster pulls changes from Git, reducing the CI system's need for direct cluster credentials and providing a stronger security posture.",
@@ -5027,12 +5027,12 @@
     "opts": [
       "NetworkPolicy",
       "ResourceQuota",
-      "nodeSelector / nodeAffinity",
-      "PodDisruptionBudget",
-      "LimitRange"
+      "nodeSelector",
+      "nodeName",
+      "PriorityClass"
     ],
     "correct": 2,
-    "expl": "nodeSelector provides a simple way to constrain Pods to Nodes with specific labels. nodeAffinity offers more expressive rules, including \"preferred\" and \"required\" constraints.",
+    "expl": "nodeSelector provides a simple way to constrain Pods to Nodes with specific labels. nodeAffinity offers more expressive rules, including \"preferred\" and \"required\" constraints. nodeName also places a Pod, but it names one exact node and ignores labels.",
     "d": "k8s",
     "src": "prep",
     "id": "q0341"
@@ -5163,7 +5163,7 @@
       "kube-proxy",
       "kube-apiserver",
       "etcd",
-      "controller-manager"
+      "kube-controller-manager"
     ],
     "correct": 1,
     "expl": "The kube-apiserver validates and configures data for API objects (Pods, Services, etc.) and is the frontend for the control plane.",
@@ -5216,10 +5216,10 @@
   {
     "q": "What is the main benefit of using container orchestration systems like Kubernetes?",
     "opts": [
-      "Simplifying code writing",
+      "Reducing the amount of application code",
       "Automating deployment and scaling",
-      "Reducing storage costs",
-      "Improving network latency"
+      "Lowering the price of storage hardware",
+      "Shortening the distance to end users"
     ],
     "correct": 1,
     "expl": "Orchestrators automate the deployment, scaling, management, and networking of containerized applications.",
@@ -5244,13 +5244,13 @@
   {
     "q": "Which container runtime is most commonly associated with Kubernetes and implements the CRI (Container Runtime Interface)?",
     "opts": [
-      "Docker (dockershim)",
+      "Docker Engine",
       "containerd",
       "rkt",
       "LXC"
     ],
     "correct": 1,
-    "expl": "containerd is the most widely used CRI-compliant runtime in modern Kubernetes clusters. dockershim was removed in Kubernetes 1.24, rkt is deprecated, and LXC is not commonly used as a Kubernetes runtime.",
+    "expl": "containerd is the most widely used CRI-compliant runtime in modern Kubernetes clusters. Docker Engine does not implement CRI itself, and the dockershim adapter for it was removed in Kubernetes 1.24; rkt is deprecated, and LXC is not commonly used as a Kubernetes runtime.",
     "d": "orch",
     "src": "prep",
     "id": "q0356"
@@ -5286,13 +5286,13 @@
   {
     "q": "What is the role of a CNI (Container Network Interface) plugin in Kubernetes?",
     "opts": [
-      "Managing storage volumes",
-      "Providing container networking",
-      "Scheduling Pods",
-      "Securing the API server"
+      "Mounting storage volumes into Pods",
+      "Setting up networking for Pods",
+      "Choosing a node for each new Pod",
+      "Pulling images and starting containers"
     ],
     "correct": 1,
-    "expl": "CNI plugins are responsible for configuring network interfaces for containers and managing IP address allocation within the cluster.",
+    "expl": "CNI plugins are responsible for configuring network interfaces for containers and managing IP address allocation within the cluster. Storage plugins use CSI, and the kubelet talks to the container runtime through CRI.",
     "d": "orch",
     "src": "prep",
     "id": "q0359"
@@ -5314,10 +5314,10 @@
   {
     "q": "What is the primary purpose of a Service Mesh like Istio or Linkerd?",
     "opts": [
-      "Container image building",
-      "Cluster storage management",
-      "Managing inter-service communication",
-      "Node provisioning"
+      "Building and signing container images",
+      "Provisioning storage for clusters",
+      "Managing traffic between services",
+      "Adding nodes when demand grows"
     ],
     "correct": 2,
     "expl": "Service meshes add observability, security, and reliability features to communication between microservices (service-to-service).",
@@ -5538,13 +5538,13 @@
   {
     "q": "How does Prometheus typically gather metrics from applications and infrastructure?",
     "opts": [
-      "Pushing metrics to endpoints",
-      "Pulling metrics via scraping",
-      "Reading log files directly",
-      "Using kernel probes"
+      "Receiving metrics that targets push to it",
+      "Scraping HTTP endpoints on its targets",
+      "Parsing the log files written by its targets",
+      "Tracing system calls with kernel probes"
     ],
     "correct": 1,
-    "expl": "Prometheus uses a pull-based model, periodically scraping metrics endpoints (HTTP /metrics) exposed by targets.",
+    "expl": "Prometheus uses a pull-based model, periodically scraping metrics endpoints (HTTP /metrics) exposed by targets. Pushing through the Pushgateway is an exception meant for short-lived batch jobs.",
     "d": "obs",
     "src": "prep",
     "id": "q0377"
@@ -5720,9 +5720,9 @@
   {
     "q": "What is a primary difference between a Deployment and a StatefulSet?",
     "opts": [
-      "Deployments manage stateless Pods, while StatefulSets provide stable network identities and ordered, persistent storage for each Pod",
-      "Deployments are designed exclusively for database workloads, while StatefulSets handle web servers",
-      "StatefulSets cannot use PersistentVolumes, while Deployments can",
+      "StatefulSets give each Pod a stable identity and storage, while Deployments do not",
+      "Deployments are intended for database workloads, while StatefulSets are for web servers",
+      "StatefulSets cannot mount PersistentVolumeClaims, while Deployments can",
       "Deployments guarantee Pod ordering during scaling, while StatefulSets do not"
     ],
     "correct": 0,
@@ -5819,7 +5819,7 @@
     "q": "What is the primary goal of Continuous Integration (CI) in a CI/CD pipeline?",
     "opts": [
       "To automatically deploy every code change directly to production.",
-      "To frequently merge code changes into a central repository and automatically build and test the application.",
+      "To merge changes often, with automatic builds and tests.",
       "To manage the Git repository permissions for developers.",
       "To provision the underlying infrastructure required for deployment.",
       "To manually review code quality before merging."
@@ -6101,7 +6101,7 @@
       "Develop cloud native applications",
       "Build container images",
       "Deploy applications on Kubernetes",
-      "Design hardware networking topologies"
+      "Manage infrastructure as code"
     ],
     "correct": 0,
     "expl": "The 12-factor methodology (originated at Heroku) is a set of guidelines for building portable, scalable, cloud-suited applications — config in env vars, logs as streams, disposability, and so on. It predates Kubernetes and is independent of any container build tooling.",
@@ -6250,13 +6250,13 @@
   {
     "q": "What are the main parts of a Service Mesh?",
     "opts": [
-      "Ingress and Egress",
-      "Data Plane and Control Plane",
-      "Proxy and Registry",
-      "Sidecar and Gateway"
+      "Ingress gateway and egress gateway",
+      "Data plane and control plane",
+      "Service registry and load balancer",
+      "Certificate authority and key store"
     ],
     "correct": 1,
-    "expl": "A service mesh is composed of a data plane (sidecar proxies that intercept and route actual service-to-service traffic) and a control plane (which configures the proxies with policies, certificates, and routing rules).",
+    "expl": "A service mesh is composed of a data plane (sidecar proxies that intercept and route actual service-to-service traffic) and a control plane (which configures the proxies with policies, certificates, and routing rules). Gateways are optional, and the service registry and certificate authority are functions of the control plane.",
     "d": "orch",
     "src": "form",
     "id": "q0427"
@@ -6265,9 +6265,9 @@
     "q": "Kubernetes was originally designed and developed by",
     "opts": [
       "Google",
-      "Apache Software Foundation",
-      "Linux Foundation Networking",
-      "Open Container Initiative (OCI)"
+      "CNCF",
+      "Red Hat",
+      "Docker"
     ],
     "correct": 0,
     "expl": "Kubernetes was originally designed and developed at Google, drawing on lessons from its internal Borg cluster manager. It was open-sourced in 2014 and donated to the Cloud Native Computing Foundation (CNCF) in 2015, which now stewards the project.",
@@ -6430,13 +6430,13 @@
   {
     "q": "Which Kubernetes object can be used to request storage?",
     "opts": [
-      "Container Storage Interface",
+      "VolumeSnapshotClass",
       "PersistentVolume",
       "PersistentVolumeClaim",
       "StorageClass"
     ],
     "correct": 2,
-    "expl": "A PersistentVolumeClaim (PVC) is how a user/Pod requests storage. It binds to a matching PersistentVolume (PV), which represents the actual storage. StorageClass defines how PVs are dynamically provisioned; CSI is the plugin interface.",
+    "expl": "A PersistentVolumeClaim (PVC) is how a user/Pod requests storage. It binds to a matching PersistentVolume (PV), which represents the actual storage. StorageClass defines how PVs are dynamically provisioned; VolumeSnapshotClass sets how snapshots of volumes are taken.",
     "d": "orch",
     "src": "form",
     "id": "q0440"
@@ -6501,7 +6501,7 @@
     "q": "Which of the following best describes a CI/CD pipeline?",
     "opts": [
       "A storage location for source code and configuration",
-      "A defined sequence of automated stages (e.g., build, test, deploy) that an artifact passes through",
+      "An automated series of stages that a change passes through",
       "A network connection between developer machines and the cluster",
       "A long-lived branch dedicated to production releases"
     ],
@@ -6552,13 +6552,13 @@
   {
     "q": "How can you show the logs of a previously terminated container named ruby in the web-1 pod?",
     "opts": [
-      "kubectl logs web-1 ruby",
-      "kubectl logs -f web-1 ruby",
-      "kubectl web-1 ruby -p",
+      "kubectl logs -c ruby web-1",
+      "kubectl logs -f -c ruby web-1",
+      "kubectl logs --since=1h -c ruby web-1",
       "kubectl logs -p -c ruby web-1"
     ],
     "correct": 3,
-    "expl": "Use `-p` (--previous) to fetch logs from the prior instance of a container that has since restarted or terminated. Use `-c` to specify a container when the pod has multiple. Without `-p`, `kubectl logs` only shows the current instance, and `-f` just follows it live.",
+    "expl": "Use `-p` (--previous) to fetch logs from the prior instance of a container that has since restarted or terminated. Use `-c` to specify a container when the pod has multiple. Without `-p`, `kubectl logs` only shows the current instance, `-f` just follows it live, and `--since` only filters it by time.",
     "d": "obs",
     "src": "form",
     "id": "q0450"
@@ -6709,10 +6709,10 @@
       "A managed cloud service such as EKS, GKE, or AKS",
       "An on-premises datacenter using kubeadm or a distribution",
       "A local developer workstation using Minikube or kind",
-      "A web browser running JavaScript"
+      "A function service such as AWS Lambda or Azure Functions"
     ],
     "correct": 3,
-    "expl": "Kubernetes runs on Linux nodes, so it can be deployed in managed cloud, on-prem, and local-dev environments. A web browser cannot host the Kubernetes control plane or workloads — Kubernetes is not a browser runtime.",
+    "expl": "Kubernetes needs machines it can use as nodes, physical or virtual, so it can be deployed in managed cloud, on-premises, and local development environments. A function service runs short-lived functions on servers you cannot access, so it cannot host a control plane or worker nodes.",
     "d": "k8s",
     "src": "form",
     "id": "q0461"
@@ -6748,13 +6748,13 @@
   {
     "q": "Which best describes a container image?",
     "opts": [
-      "A running process executing on a node",
+      "A running process isolated by kernel namespaces",
       "A Kubernetes Pod specification stored in etcd",
-      "An immutable artifact that bundles an application with its runtime dependencies",
-      "A kernel module loaded on the host"
+      "An immutable package of an app and its dependencies",
+      "A snapshot of a virtual machine, including its kernel"
     ],
     "correct": 2,
-    "expl": "A container image is an immutable, layered artifact (typically OCI-formatted) that packages an application binary together with its libraries, files, and configuration so it runs consistently across environments. A running process is a container, a Pod spec is API metadata, and kernel modules live in the host kernel.",
+    "expl": "A container image is an immutable, layered artifact (typically OCI-formatted) that packages an application binary together with its libraries, files, and configuration so it runs consistently across environments. A running process is a container, a Pod spec is API metadata, and a virtual machine snapshot includes its own kernel, while containers share the host's.",
     "d": "k8s",
     "src": "form",
     "id": "q0464"
