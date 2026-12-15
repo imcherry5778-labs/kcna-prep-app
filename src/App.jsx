@@ -11,17 +11,21 @@ import ExamDatePrompt from './components/ExamDatePrompt';
 import ExamTimeModal from './components/ExamTimeModal';
 import Modal from './components/Modal';
 import SyncPanel from './components/SyncPanel';
+import ImportDialog from './components/ImportDialog';
 import {
   loadProgress, saveProgress, clearProgress,
   getCurrentUser, setCurrentUser, listUsers,
   readStoreRaw, writeStoreRaw,
+  importProgress, readUnsyncedImports, clearUnsyncedImports,
 } from './utils/storage';
 import {
   getSyncConfig, setupSync as setupSyncRemote, clearSyncConfig,
   pullStore, pushStore,
 } from './utils/sync';
+import { serializeBackup, backupFileName, readBackupFile, parseBackup } from './utils/backup';
 import { examCountdown } from './utils/helpers';
 import { T, fontMono } from './utils/theme';
+import config from './data/config.json';
 import QUESTIONS from './data/questions.json';
 import FLASHCARDS from './data/flashcards.json';
 
@@ -49,7 +53,11 @@ export default function App() {
   const [lastSync, setLastSync] = useState(null);
   const [syncPanelOpen, setSyncPanelOpen] = useState(false);
 
+  // Import waiting for confirmation ({ backup }) and/or why it failed ({ error })
+  const [pendingImport, setPendingImport] = useState(null);
+
   const pushTimerRef = useRef(null);
+  const remoteCallsRef = useRef(Promise.resolve()); // settles when no pull or push is on its way
   const suppressNextPushRef = useRef(false);
 
   // Initial boot: load local, then (if configured) pull remote
@@ -92,20 +100,46 @@ export default function App() {
       suppressNextPushRef.current = false;
       return;
     }
-    if (pushTimerRef.current) clearTimeout(pushTimerRef.current);
-    pushTimerRef.current = setTimeout(() => {
-      pushToRemote(syncConfig);
-    }, PUSH_DEBOUNCE_MS);
+    schedulePush(syncConfig);
   }, [progress, loaded, user, syncConfig]);
 
-  async function pullFromRemote(cfg, { updateCurrentUser } = {}) {
+  function schedulePush(cfg) {
+    if (pushTimerRef.current) clearTimeout(pushTimerRef.current);
+    pushTimerRef.current = setTimeout(() => {
+      pushToRemote(cfg);
+    }, PUSH_DEBOUNCE_MS);
+  }
+
+  // While an import still has to reach the synced copy, pulls and pushes run
+  // one after another, so an older one cannot finish last and undo it.
+  function runRemoteCall(call) {
+    const importing = Object.keys(readUnsyncedImports()).length > 0;
+    const result = importing ? remoteCallsRef.current.then(call) : call();
+    remoteCallsRef.current = Promise.all([remoteCallsRef.current, result]);
+    return result;
+  }
+
+  const pullFromRemote = (cfg, opts) => runRemoteCall(() => pullNow(cfg, opts));
+  const pushToRemote = (cfg) => runRemoteCall(() => pushNow(cfg));
+
+  async function pullNow(cfg, { updateCurrentUser } = {}) {
     setSyncStatus('pulling');
     setSyncError(null);
     try {
       const remote = await pullStore(cfg.token, cfg.gistId);
+      if (!getSyncConfig()) return; // disconnected in the meantime
       if (remote && typeof remote === 'object' && remote.users) {
-        // Remote wins on pull. Write to local, then reflect in UI state.
-        suppressNextPushRef.current = true;
+        // Remote wins on pull, except over an import it does not have yet.
+        const local = readStoreRaw();
+        const imported = Object.keys(readUnsyncedImports()).filter(n => Object.hasOwn(local.users, n));
+        for (const name of imported) remote.users[name] = local.users[name];
+        if (imported.length > 0) {
+          updateCurrentUser = local.currentUser;
+          schedulePush(cfg);
+        }
+
+        // Write to local, then reflect in UI state.
+        suppressNextPushRef.current = imported.length === 0;
         writeStoreRaw(remote);
 
         // If a current user was set locally or remotely, pick the best one
@@ -130,12 +164,14 @@ export default function App() {
     }
   }
 
-  async function pushToRemote(cfg) {
+  async function pushNow(cfg) {
     setSyncStatus('pushing');
     setSyncError(null);
     try {
+      const imports = readUnsyncedImports();
       const store = readStoreRaw();
       await pushStore(cfg.token, cfg.gistId, store);
+      clearUnsyncedImports(imports);
       setSyncStatus('idle');
       setLastSync(Date.now());
     } catch (err) {
@@ -209,6 +245,44 @@ export default function App() {
     }
   };
 
+  const exportProgress = () => {
+    const text = serializeBackup(user, progress);
+    const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = backupFileName(user);
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 60_000);
+
+    try {
+      parseBackup(text, config.domains);
+    } catch (err) {
+      window.alert(`The file was exported, but it cannot be imported again, so do not rely on it as a backup. ${err.message}`);
+    }
+  };
+
+  const openImport = async (file) => {
+    try {
+      setPendingImport({ backup: await readBackupFile(file, config.domains) });
+    } catch (err) {
+      setPendingImport({ error: err.message });
+    }
+  };
+
+  const confirmImport = () => {
+    const { backup } = pendingImport;
+    if (!importProgress(backup.user, backup.progress, { synced: !!syncConfig })) {
+      setPendingImport({ backup, error: 'The progress could not be saved: the browser storage is full or blocked.' });
+      return;
+    }
+    suppressNextPushRef.current = false;
+    setUser(backup.user);
+    setProgress(loadProgress(backup.user));
+    setKnownUsers(listUsers());
+    setTab('dash');
+    setPendingImport(null);
+  };
+
   const handleSyncSetup = useCallback(async (token) => {
     const store = readStoreRaw();
     const out = await setupSyncRemote(token, store);
@@ -228,6 +302,7 @@ export default function App() {
   const handleSyncDisconnect = () => {
     if (!window.confirm('Disconnect sync from this device? Your local data stays here, but changes will no longer sync.')) return;
     clearSyncConfig();
+    clearUnsyncedImports(readUnsyncedImports());
     setSyncConfigState(null);
     setSyncStatus('idle');
     setSyncError(null);
@@ -241,17 +316,37 @@ export default function App() {
 
   if (!loaded) return null;
 
+  const importUser = pendingImport?.backup?.user;
+  const importDialog = pendingImport && (
+    <ImportDialog
+      {...pendingImport}
+      existing={listUsers().includes(importUser) ? loadProgress(importUser) : null}
+      currentUser={user}
+      synced={!!syncConfig}
+      onConfirm={confirmImport}
+      onClose={() => setPendingImport(null)}
+    />
+  );
+
   if (!user) {
-    return <UserPrompt existingUsers={knownUsers} onSubmit={handleUserSubmit} />;
+    return (
+      <>
+        <UserPrompt existingUsers={knownUsers} onSubmit={handleUserSubmit} onImport={openImport} />
+        {importDialog}
+      </>
+    );
   }
 
   // Block until the user has set an exam date — countdown + strategy depend on it.
   if (!progress.examDate) {
     return (
-      <ExamDatePrompt
-        user={user}
-        onSubmit={(d) => setExamDate(d)}
-      />
+      <>
+        <ExamDatePrompt
+          user={user}
+          onSubmit={(d) => setExamDate(d)}
+        />
+        {importDialog}
+      </>
     );
   }
 
@@ -283,6 +378,8 @@ export default function App() {
             progress={progress}
             days={countdown?.days ?? 0}
             onReset={onReset}
+            onExport={exportProgress}
+            onImport={openImport}
             user={user}
             onReviewRun={reviewRun}
           />
@@ -348,6 +445,8 @@ export default function App() {
           />
         </div>
       </Modal>
+
+      {importDialog}
 
       {countdown?.expired && !examTimeAcked && (
         <ExamTimeModal

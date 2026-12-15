@@ -1,8 +1,9 @@
 import { useMemo, useState } from 'react';
-import { RotateCcw, TrendingDown, Clock, Flag, Copy, Check, ExternalLink, History, ChevronRight } from 'lucide-react';
+import { RotateCcw, TrendingDown, Clock, Flag, Copy, Check, ExternalLink, History, ChevronRight, Download, Upload } from 'lucide-react';
 import Section from './Section';
 import Card from './Card';
 import QuestionReviewModal from './QuestionReviewModal';
+import ImportButton from './ImportButton';
 import { T, fontBody, fontHead, fontMono } from '../utils/theme';
 import config from '../data/config.json';
 import QUESTIONS from '../data/questions.json';
@@ -29,7 +30,23 @@ function formatDurationShort(ms) {
 
 const MIN_ANSWERS_FOR_WEAK_AREAS = 20;
 
-export default function Dashboard({ progress, days, onReset, user, onReviewRun }) {
+const footerButtonStyle = {
+  padding: '8px 16px',
+  background: 'transparent',
+  color: T.textDim,
+  border: `1px solid ${T.border}`,
+  borderRadius: 2,
+  cursor: 'pointer',
+  fontFamily: fontMono,
+  fontSize: 11,
+  letterSpacing: '0.1em',
+  textTransform: 'uppercase',
+  display: 'flex',
+  alignItems: 'center',
+  gap: 8,
+};
+
+export default function Dashboard({ progress, days, onReset, onExport, onImport, user, onReviewRun }) {
   const runs = progress.runs || [];
 
   const stats = useMemo(() => {
@@ -300,25 +317,14 @@ export default function Dashboard({ progress, days, onReset, user, onReviewRun }
 
       <FlaggedSection flags={progress.flags} />
 
-      <div className="flex justify-center mt-8" style={{ marginBottom: 16 }}>
-        <button
-          onClick={onReset}
-          style={{
-            padding: '8px 16px',
-            background: 'transparent',
-            color: T.textDim,
-            border: `1px solid ${T.border}`,
-            borderRadius: 2,
-            cursor: 'pointer',
-            fontFamily: fontMono,
-            fontSize: 11,
-            letterSpacing: '0.1em',
-            textTransform: 'uppercase',
-            display: 'flex',
-            alignItems: 'center',
-            gap: 8,
-          }}
-        >
+      <div className="flex flex-wrap justify-center gap-2 mt-8" style={{ marginBottom: 16 }}>
+        <button onClick={onExport} style={footerButtonStyle}>
+          <Download size={12} /> Export progress
+        </button>
+        <ImportButton onFile={onImport} style={footerButtonStyle}>
+          <Upload size={12} /> Import progress
+        </ImportButton>
+        <button onClick={onReset} style={footerButtonStyle}>
           <RotateCcw size={12} /> Reset all progress
         </button>
       </div>

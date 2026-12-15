@@ -14,6 +14,9 @@
 
 const STORAGE_KEY = 'kcna-progress-v2';
 const LEGACY_KEY = 'kcna-progress-v1';
+// { [user name]: time of import }: imported progress the synced copy does not
+// have yet. Kept across reloads, so a pull cannot bring the old data back.
+const UNSYNCED_KEY = 'kcna-unsynced-imports-v1';
 
 function emptyUser() {
   return { examDate: null, q: {}, f: {}, runs: [], notes: [], reviewed: {}, flags: {} };
@@ -61,11 +64,14 @@ function readStore() {
   return emptyStore();
 }
 
+// Returns false if the data could not be saved; the old data is then still there.
 function writeStore(store) {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(store));
+    return true;
   } catch (err) {
     console.error('Failed to write store:', err);
+    return false;
   }
 }
 
@@ -124,6 +130,49 @@ export function saveProgress(name, state) {
     flags: state.flags || {},
   };
   writeStore(store);
+}
+
+// Replaces one user's progress with an imported one and makes that user current.
+// `progress` must come from parseBackup. Returns false if it could not be saved,
+// in which case nothing has changed.
+export function importProgress(name, progress, { synced }) {
+  const store = readStore();
+  store.users[name] = progress;
+  store.currentUser = name;
+  if (!synced) return writeStore(store);
+
+  const unsynced = readUnsyncedImports();
+  // Mark first: saved but unmarked progress could be undone by the next pull.
+  if (!writeUnsyncedImports({ ...unsynced, [name]: Date.now() })) return false;
+  if (writeStore(store)) return true;
+  writeUnsyncedImports(unsynced);
+  return false;
+}
+
+export function readUnsyncedImports() {
+  try {
+    return JSON.parse(localStorage.getItem(UNSYNCED_KEY)) || {};
+  } catch {
+    return {};
+  }
+}
+
+// Call once `pushed` (an earlier readUnsyncedImports result) is in the synced
+// copy. Anything imported since then stays marked.
+export function clearUnsyncedImports(pushed) {
+  const left = Object.entries(readUnsyncedImports()).filter(([name, at]) => pushed[name] !== at);
+  writeUnsyncedImports(Object.fromEntries(left));
+}
+
+function writeUnsyncedImports(imports) {
+  try {
+    if (Object.keys(imports).length === 0) localStorage.removeItem(UNSYNCED_KEY);
+    else localStorage.setItem(UNSYNCED_KEY, JSON.stringify(imports));
+    return true;
+  } catch (err) {
+    console.error('Failed to mark import as unsynced:', err);
+    return false;
+  }
 }
 
 export function clearProgress(name) {
