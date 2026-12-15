@@ -3,9 +3,10 @@ import {
   ChevronDown, ChevronRight, Check, Plus, Edit2, Trash2, AlertTriangle, Link2, BookMarked,
 } from 'lucide-react';
 import Card from './Card';
+import SectionQuiz, { QuizBadge } from './SectionQuiz';
 import { T, fontBody, fontHead, fontMono } from '../utils/theme';
 import { renderInline, renderBody } from '../utils/conceptRender';
-import { useKo, useKoToggle, KoButton, Ko } from '../utils/ko';
+import { useKo, useKoToggle, koConcept, KoButton } from '../utils/ko';
 import { chipStyle, toggleStyle } from './Filters';
 import config from '../data/config.json';
 import CONCEPTS from '../data/concepts.json';
@@ -102,10 +103,11 @@ function NoteEditor({ initial, onSave, onCancel }) {
   );
 }
 
-function ConceptCard({ concept, isOwn, reviewed, expanded, onToggle, onToggleReviewed, onEdit, onDelete }) {
+function ConceptCard({ concept, isOwn, reviewed, expanded, quiz, updateQuiz, onToggle, onToggleReviewed, onEdit, onDelete }) {
   const dom = DOMAINS[concept.d];
   const ko = useKo('concepts', concept.id);
   const koToggle = useKoToggle(concept.id, { enabled: !!ko });
+  const text = koToggle.show ? koConcept(concept, ko) : concept;
 
   return (
     <Card
@@ -158,6 +160,7 @@ function ConceptCard({ concept, isOwn, reviewed, expanded, onToggle, onToggleRev
                   <Check size={10} /> Reviewed
                 </span>
               )}
+              {!isOwn && <QuizBadge at={concept.id} records={quiz} />}
             </div>
             <div style={{
               fontFamily: fontHead, fontSize: 17, fontWeight: 500, color: T.text,
@@ -189,12 +192,11 @@ function ConceptCard({ concept, isOwn, reviewed, expanded, onToggle, onToggleRev
             </div>
           )}
           {concept.summary && (
-            <div style={{
+            <div lang={koToggle.show ? 'ko' : 'en'} style={{
               fontSize: 14, color: T.textMuted, lineHeight: 1.6,
-              marginTop: 14, marginBottom: 14, fontStyle: 'italic',
+              marginTop: 14, marginBottom: 14, fontStyle: koToggle.show ? 'normal' : 'italic',
             }}>
-              {renderInline(concept.summary)}
-              <Ko show={koToggle.show}>{renderInline(ko?.summary)}</Ko>
+              {renderInline(text.summary)}
             </div>
           )}
 
@@ -212,12 +214,12 @@ function ConceptCard({ concept, isOwn, reviewed, expanded, onToggle, onToggleRev
                   }}>
                     Key points
                   </div>
-                  <ul style={{
+                  <ul lang={koToggle.show ? 'ko' : 'en'} style={{
                     margin: '0 0 14px', paddingLeft: 18,
                     color: T.text, fontSize: 14, lineHeight: 1.7,
                   }}>
-                    {concept.points.map((p, i) => (
-                      <li key={i} style={{ marginBottom: 4, whiteSpace: 'pre-line' }}>{renderInline(p)}<Ko show={koToggle.show}>{renderInline(ko?.points[i])}</Ko></li>
+                    {text.points.map((p, i) => (
+                      <li key={i} style={{ marginBottom: 4, whiteSpace: 'pre-line' }}>{renderInline(p)}</li>
                     ))}
                   </ul>
                 </>
@@ -237,9 +239,9 @@ function ConceptCard({ concept, isOwn, reviewed, expanded, onToggle, onToggleRev
                   }}>
                     <AlertTriangle size={11} /> Watch out
                   </div>
-                  <ul style={{ margin: 0, paddingLeft: 18, color: T.text, fontSize: 13, lineHeight: 1.65 }}>
-                    {concept.traps.map((t, i) => (
-                      <li key={i} style={{ marginBottom: 4 }}>{renderInline(t)}<Ko show={koToggle.show} size={13}>{renderInline(ko?.traps[i])}</Ko></li>
+                  <ul lang={koToggle.show ? 'ko' : 'en'} style={{ margin: 0, paddingLeft: 18, color: T.text, fontSize: 13, lineHeight: 1.65 }}>
+                    {text.traps.map((t, i) => (
+                      <li key={i} style={{ marginBottom: 4 }}>{renderInline(t)}</li>
                     ))}
                   </ul>
                 </div>
@@ -262,6 +264,8 @@ function ConceptCard({ concept, isOwn, reviewed, expanded, onToggle, onToggleRev
                   ))}
                 </div>
               )}
+
+              <SectionQuiz at={concept.id} records={quiz} onAnswer={updateQuiz} />
             </>
           )}
 
@@ -311,7 +315,7 @@ function ConceptCard({ concept, isOwn, reviewed, expanded, onToggle, onToggleRev
   );
 }
 
-export default function Revise({ progress, updateNotes, updateReviewed }) {
+export default function Revise({ progress, updateNotes, updateReviewed, updateQuiz }) {
   const [domainFilter, setDomainFilter] = useState('all');
   const [onlyYours, setOnlyYours] = useState(false);
   const [onlyUnreviewed, setOnlyUnreviewed] = useState(false);
@@ -486,6 +490,8 @@ export default function Revise({ progress, updateNotes, updateReviewed }) {
               isOwn={c._own}
               reviewed={!!reviewed[c.id]}
               expanded={!!expanded[c.id]}
+              quiz={progress.quiz}
+              updateQuiz={updateQuiz}
               onToggle={() => toggleExpand(c.id)}
               onToggleReviewed={() => toggleReviewed(c.id)}
               onEdit={() => setEditing(c.id)}

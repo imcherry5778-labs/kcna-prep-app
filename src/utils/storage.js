@@ -7,6 +7,7 @@
 //       examDate: "2026-04-29T09:00",   // ISO date+time (local) the user is sitting the exam
 //       q: { [questionId]: { correct, attempts, last, ko? } },   // ko: opened the Korean text before answering
 //       f: { [cardId]:   { status, last } },
+//       quiz: { [section quiz id]: { correct, last } },   // kept apart from q, so it never counts as practice
 //       runs: [ { setId, startedAt, finishedAt, durationMs, score, total, byDomain, answers } ],
 //     }
 //   }
@@ -19,7 +20,7 @@ const LEGACY_KEY = 'kcna-progress-v1';
 const UNSYNCED_KEY = 'kcna-unsynced-imports-v1';
 
 function emptyUser() {
-  return { examDate: null, q: {}, f: {}, runs: [], notes: [], reviewed: {}, flags: {} };
+  return { examDate: null, q: {}, f: {}, runs: [], notes: [], reviewed: {}, flags: {}, quiz: {} };
 }
 
 function emptyStore() {
@@ -54,7 +55,7 @@ function readStore() {
       return {
         currentUser: null,
         users: {
-          __legacy: { examDate: null, q: old.q || {}, f: old.f || {}, runs: [], notes: [], reviewed: {}, flags: {} },
+          __legacy: { examDate: null, q: old.q || {}, f: old.f || {}, runs: [], notes: [], reviewed: {}, flags: {}, quiz: {} },
         },
       };
     }
@@ -114,6 +115,7 @@ export function loadProgress(name) {
     notes: user.notes || [],
     reviewed: user.reviewed || {},
     flags: user.flags || {},
+    quiz: user.quiz || {},
   };
 }
 
@@ -128,6 +130,7 @@ export function saveProgress(name, state) {
     notes: state.notes || [],
     reviewed: state.reviewed || {},
     flags: state.flags || {},
+    quiz: state.quiz || {},
   };
   writeStore(store);
 }

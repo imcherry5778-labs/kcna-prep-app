@@ -5,6 +5,7 @@ import { T, fontBody, fontHead, fontMono } from '../utils/theme';
 
 const ROWS = [
   ['Answered questions', (p) => Object.keys(p.q).length],
+  ['Section quiz answers', (p) => Object.keys(p.quiz).length],
   ['Runs', (p) => p.runs.length],
   ['Notes', (p) => p.notes.length],
 ];

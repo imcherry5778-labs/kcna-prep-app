@@ -5,22 +5,25 @@ import { T, fontBody, fontHead, fontMono } from '../utils/theme';
 import { KoButton, Ko } from '../utils/ko';
 
 // One question with instant feedback: Korean button, question, options and,
-// once submitted, the explanation. Shared by Free practice and study mode.
+// once submitted, the explanation. Shared by Free practice, study mode and the
+// section quizzes. `inline` is for a quiz below the text it asks about: smaller,
+// without related concepts or a flag, and the caller places the Korean button.
 export default function QuestionBody({
   question, order, selected, submitted, onSelect,
   ko, koToggle,
   flag, onFlag, onUnflag,
+  inline = false,
 }) {
   return (
     <>
-      {ko && (
+      {ko && !inline && (
         <div className="flex justify-end mb-3">
           <KoButton show={koToggle.show} onToggle={koToggle.toggle} shortcut />
         </div>
       )}
       <div style={{
-        fontFamily: fontHead, fontSize: 21, fontWeight: 500, lineHeight: 1.4,
-        marginBottom: 24, letterSpacing: '-0.005em',
+        fontFamily: fontHead, fontSize: inline ? 17 : 21, fontWeight: 500, lineHeight: 1.4,
+        marginBottom: inline ? 16 : 24, letterSpacing: '-0.005em',
       }}>
         {question.q}
         <Ko show={koToggle.show} size={15}>{ko?.q}</Ko>
@@ -104,12 +107,16 @@ export default function QuestionBody({
             {question.expl}
             <Ko show={koToggle.show}>{ko?.expl}</Ko>
           </div>
-          <FlagButton
-            flag={flag}
-            onFlag={onFlag}
-            onUnflag={onUnflag}
-          />
-          <RelatedConcepts question={question} />
+          {!inline && (
+            <>
+              <FlagButton
+                flag={flag}
+                onFlag={onFlag}
+                onUnflag={onUnflag}
+              />
+              <RelatedConcepts question={question} />
+            </>
+          )}
         </div>
       )}
     </>

@@ -18,6 +18,7 @@ const KINDS = {
   questions: { text: ['q', 'expl'], lists: ['opts'] },
   concepts: { text: ['summary'], lists: ['points', 'traps'] },
   flashcards: { text: ['def'], lists: [] },
+  'section-quiz': { text: ['q', 'expl'], lists: ['opts'] },
 };
 
 // Names a candidate must recognise in the English exam, so they stay in English.
@@ -94,7 +95,7 @@ for (const [kind, { text, lists }] of Object.entries(KINDS)) {
         else if (s.replace(/\s*\([^)]*\)/g, '').split(' / ').some((part) => part.split(/\s+/).length > 3) && !COMMAND.test(s)) report(id, `${f}[${i}]`, `untranslated: ${s}`);
       });
     }
-    if (kind === 'questions') {
+    if (en.opts) {
       for (const word of NEGATIONS) {
         if (new RegExp(`\\b${word}\\b`).test(en.q) && !ko.q?.includes(word)) report(id, 'q', `negation lost: ${word}`);
       }

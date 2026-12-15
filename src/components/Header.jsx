@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { BookOpen, Brain, Layers, Gauge, User, Cloud, CloudOff, CloudDrizzle, AlertCircle, BookMarked, Zap } from 'lucide-react';
 import { T, fontBody, fontHead, fontMono } from '../utils/theme';
 
@@ -92,8 +93,20 @@ export default function Header({
   // Highlight in accent color in the final stretch: under 3 days, or any time
   // remaining is below ~24 hours but the date is still in the future.
   const urgent = hasCountdown && !expired && (countdown.days < 3);
+
+  // The header stays on top of the page: anything scrolled to has to stop below it.
+  const ref = useRef(null);
+  useEffect(() => {
+    const root = document.documentElement;
+    const observer = new ResizeObserver(() => {
+      root.style.scrollPaddingTop = `${ref.current?.offsetHeight ?? 0}px`;
+    });
+    observer.observe(ref.current);
+    return () => observer.disconnect();
+  }, []);
+
   return (
-    <div style={{
+    <div ref={ref} style={{
       borderBottom: `1px solid ${T.border}`,
       background: T.bg,
       position: 'sticky',

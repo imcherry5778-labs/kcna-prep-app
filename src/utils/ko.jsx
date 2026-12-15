@@ -3,8 +3,9 @@ import { Languages } from 'lucide-react';
 import { T, fontBody } from './theme';
 import { splitNotes } from './notes';
 
-// Korean reading aid. English stays the source text everywhere; Korean is an
-// optional line shown underneath it, one question or concept at a time.
+// Korean reading aid, one question, concept or section at a time. Questions and
+// flashcards show it as a line underneath the English (Ko), so the exam wording
+// stays in view. Concepts (koConcept) and the cram sheet switch language in place.
 //
 // Translations live in src/data/ko/ keyed by the same ids (or, for the cram
 // sheet, the same headings) as the English data, and are loaded on demand so
@@ -15,6 +16,7 @@ const LOADERS = {
   questions: () => import('../data/ko/questions.json').then((m) => m.default),
   concepts: () => import('../data/ko/concepts.json').then((m) => m.default),
   flashcards: () => import('../data/ko/flashcards.json').then((m) => m.default),
+  'section-quiz': () => import('../data/ko/section-quiz.json').then((m) => m.default),
   notes: () => import('../data/ko/study-notes.md?raw')
     .then((m) => Object.fromEntries(splitNotes(m.default).map((b) => [b.heading, b]))),
 };
@@ -94,6 +96,13 @@ export function KoButton({ show, onToggle, shortcut = false }) {
       <Languages size={12} /> {show ? '한글 숨기기' : '한글 보기'}{shortcut ? ' (K)' : ''}
     </button>
   );
+}
+
+// The concept with its text in Korean, for showing in place of the English.
+// A null item reads the same in English.
+export function koConcept(concept, ko) {
+  const pick = (key) => concept[key]?.map((text, i) => ko[key]?.[i] ?? text);
+  return { ...concept, summary: ko.summary, points: pick('points'), traps: pick('traps') };
 }
 
 // One Korean line under its English source. Renders nothing when hidden or when

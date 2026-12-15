@@ -1,8 +1,10 @@
-import { memo, useEffect, useState } from 'react';
+import { Fragment, memo, useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { ChevronUp, List, X as XIcon } from 'lucide-react';
 import Section from './Section';
+import SectionQuiz, { QuizBadge } from './SectionQuiz';
 import { T, fontBody, fontHead, fontMono } from '../utils/theme';
 import { splitNotes } from '../utils/notes';
 import { useKo, useKoToggle, KoButton } from '../utils/ko';
@@ -11,8 +13,19 @@ import { useKo, useKoToggle, KoButton } from '../utils/ko';
 // update the in-app cram sheet.
 import notes from '../data/study-notes.md?raw';
 
+const quizOf = (heading) => {
+  const number = /^## (\d+)\./.exec(heading)?.[1];
+  return number ? `cram-${number}` : null;
+};
+
 // One block per heading, so each part can switch to Korean on its own.
-const BLOCKS = splitNotes(notes);
+// The last block of each `## ` section also gets that section's quiz.
+let sectionQuiz = null;
+const BLOCKS = splitNotes(notes).map((block, i, all) => {
+  if (block.heading.startsWith('## ')) sectionQuiz = quizOf(block.heading);
+  const endsSection = !all[i + 1] || all[i + 1].heading.startsWith('## ');
+  return { ...block, quiz: endsSection ? sectionQuiz : null };
+});
 
 function slugify(text) {
   return String(text)
@@ -25,7 +38,7 @@ function slugify(text) {
 // The H2 headings make the table of contents.
 const TOC = BLOCKS.filter((b) => b.heading.startsWith('## ')).map((b) => {
   const title = b.heading.slice(3).replace(/[*_`]/g, '');
-  return { id: slugify(title), title };
+  return { id: slugify(title), title, quiz: quizOf(b.heading) };
 });
 
 const components = {
@@ -38,7 +51,7 @@ const components = {
           fontFamily: fontHead, fontSize: 24, fontWeight: 600,
           marginTop: 36, marginBottom: 12,
           paddingTop: 16, borderTop: `1px solid ${T.border}`,
-          letterSpacing: '-0.01em', scrollMarginTop: 96,
+          letterSpacing: '-0.01em',
         }}
         {...props}
       >
@@ -171,12 +184,11 @@ const NotesBlock = memo(function NotesBlock({ block }) {
       <div lang={koView.show ? 'ko' : 'en'} style={{ wordBreak: koView.show ? 'keep-all' : 'normal', overflowWrap: 'break-word' }}>
         <Markdown>{koView.show ? ko.body : block.body}</Markdown>
       </div>
-      {block.rule && <hr style={{ border: 'none', borderTop: `1px solid ${T.border}`, margin: '28px 0' }} />}
     </section>
   );
 });
 
-export default function CramSheet() {
+export default function CramSheet({ quiz, updateQuiz }) {
   const [showToc, setShowToc] = useState(false);
   const [showTop, setShowTop] = useState(false);
 
@@ -202,6 +214,7 @@ export default function CramSheet() {
           Dense, exam-focused notes. Read once the night before, again the morning of.
           Trap callouts mark the places people lose points. Tap the menu icon for a section jump,
           or <span lang="ko">한글 보기</span> to switch one part to Korean.
+          Each section ends with a short quiz on what you just read.
         </div>
       </Section>
 
@@ -209,7 +222,13 @@ export default function CramSheet() {
         background: T.bgCard, border: `1px solid ${T.border}`,
         borderRadius: 8, padding: '8px 24px 28px',
       }}>
-        {BLOCKS.map((block) => <NotesBlock key={block.heading} block={block} />)}
+        {BLOCKS.map((block) => (
+          <Fragment key={block.heading}>
+            <NotesBlock block={block} />
+            {block.quiz && <SectionQuiz at={block.quiz} records={quiz} onAnswer={updateQuiz} />}
+            {block.rule && <hr style={{ border: 'none', borderTop: `1px solid ${T.border}`, margin: '28px 0' }} />}
+          </Fragment>
+        ))}
       </div>
 
       {/* Floating TOC trigger (always visible) */}
@@ -244,8 +263,8 @@ export default function CramSheet() {
         </button>
       )}
 
-      {/* TOC drawer */}
-      {showToc && (
+      {/* TOC drawer, outside the page content: that sits below the header */}
+      {showToc && createPortal(
         <div
           onClick={() => setShowToc(false)}
           style={{
@@ -279,7 +298,7 @@ export default function CramSheet() {
               </button>
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-              {TOC.map(({ id, title }) => (
+              {TOC.map(({ id, title, quiz: at }) => (
                 <button
                   key={id}
                   onClick={() => scrollToSection(id)}
@@ -290,16 +309,19 @@ export default function CramSheet() {
                     color: T.text, border: 'none', borderRadius: 4,
                     cursor: 'pointer',
                     fontFamily: fontBody, fontSize: 13, lineHeight: 1.4,
+                    display: 'flex', alignItems: 'baseline', gap: 10,
                   }}
                   onMouseEnter={(e) => (e.currentTarget.style.background = T.bgRaised)}
                   onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
                 >
-                  {title}
+                  <span style={{ flex: 1 }}>{title}</span>
+                  <QuizBadge at={at} records={quiz} />
                 </button>
               ))}
             </div>
           </div>
-        </div>
+        </div>,
+        document.body,
       )}
     </div>
   );

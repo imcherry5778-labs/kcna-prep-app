@@ -42,6 +42,9 @@ button {
   font-family: inherit;
 }
 
+/* Korean breaks lines between words, not inside them */
+[lang="ko"] { word-break: keep-all; overflow-wrap: anywhere; }
+
 a {
   color: var(--primary);
   text-decoration: none;

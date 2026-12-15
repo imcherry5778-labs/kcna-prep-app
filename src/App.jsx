@@ -35,7 +35,7 @@ export default function App() {
   const [tab, setTab] = useState('dash');
   const [user, setUser] = useState(null);
   const [knownUsers, setKnownUsers] = useState([]);
-  const [progress, setProgress] = useState({ examDate: null, q: {}, f: {}, runs: [], notes: [], reviewed: {}, flags: {} });
+  const [progress, setProgress] = useState({ examDate: null, q: {}, f: {}, runs: [], notes: [], reviewed: {}, flags: {}, quiz: {} });
   const [loaded, setLoaded] = useState(false);
   const [countdown, setCountdown] = useState(null);
   const [editingExamDate, setEditingExamDate] = useState(false);
@@ -197,6 +197,10 @@ export default function App() {
     setProgress(p => ({ ...p, q: { ...p.q, [id]: data } }));
   };
 
+  const updateQuiz = (id, data) => {
+    setProgress(p => ({ ...p, quiz: { ...p.quiz, [id]: data } }));
+  };
+
   const updateCard = (id, data) => {
     setProgress(p => ({ ...p, f: { ...p.f, [id]: data } }));
   };
@@ -241,7 +245,7 @@ export default function App() {
     if (!user) return;
     if (window.confirm(`Reset all progress for "${user}"? This cannot be undone.`)) {
       clearProgress(user);
-      setProgress({ examDate: null, q: {}, f: {}, runs: [], notes: [], reviewed: {}, flags: {} });
+      setProgress({ examDate: null, q: {}, f: {}, runs: [], notes: [], reviewed: {}, flags: {}, quiz: {} });
     }
   };
 
@@ -401,9 +405,10 @@ export default function App() {
             progress={progress}
             updateNotes={updateNotes}
             updateReviewed={updateReviewed}
+            updateQuiz={updateQuiz}
           />
         )}
-        {tab === 'cram'  && <CramSheet />}
+        {tab === 'cram'  && <CramSheet quiz={progress.quiz} updateQuiz={updateQuiz} />}
         {tab === 'land'  && <Landscape />}
       </div>
       <div

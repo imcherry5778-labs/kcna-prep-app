@@ -7,7 +7,7 @@
 //   version: 1,
 //   exportedAt: "2026-04-29T09:00:00.000Z",
 //   user: "Fisayo",
-//   progress: { examDate, q, f, runs, notes, reviewed, flags }   // see storage.js
+//   progress: { examDate, q, f, runs, notes, reviewed, flags, quiz }   // see storage.js
 // }
 
 const APP_ID = 'kcna-prep-app';
@@ -17,13 +17,13 @@ const FORMAT_VERSION = 1;
 const MAX_FILE_BYTES = 16 * 1024 * 1024;
 
 export function serializeBackup(user, progress, now = new Date()) {
-  const { examDate, q, f, runs, notes, reviewed, flags } = progress;
+  const { examDate, q, f, runs, notes, reviewed, flags, quiz } = progress;
   return JSON.stringify({
     app: APP_ID,
     version: FORMAT_VERSION,
     exportedAt: now.toISOString(),
     user,
-    progress: { examDate, q, f, runs, notes, reviewed, flags },
+    progress: { examDate, q, f, runs, notes, reviewed, flags, quiz },
   });
 }
 
@@ -70,7 +70,8 @@ export function parseBackup(text, domains) {
   check(isUserName(data.user), 'user', data.user);
   check(isObject(data.progress), 'progress', data.progress);
 
-  const { examDate, q, f, runs, notes, reviewed, flags } = data.progress;
+  // Files exported before the section quizzes existed have no `quiz`.
+  const { examDate, q, f, runs, notes, reviewed, flags, quiz = {} } = data.progress;
 
   check(examDate === null || isDate(examDate), 'examDate', examDate);
 
@@ -112,10 +113,16 @@ export function parseBackup(text, domains) {
     check(isOptional(flag.at, Number.isFinite), `${at}.at`, flag.at);
   });
 
+  checkMap(quiz, 'quiz', (s, at) => {
+    check(isObject(s), at, s);
+    check(isBoolean(s.correct), `${at}.correct`, s.correct);
+    check(isOptional(s.last, Number.isFinite), `${at}.last`, s.last);
+  });
+
   return {
     user: data.user,
     exportedAt: data.exportedAt,
-    progress: { examDate, q, f, runs, notes, reviewed, flags },
+    progress: { examDate, q, f, runs, notes, reviewed, flags, quiz },
   };
 }
 

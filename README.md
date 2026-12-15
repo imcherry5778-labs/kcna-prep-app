@@ -18,6 +18,7 @@ A study tool for the **Kubernetes and Cloud Native Associate (KCNA)** exam — 4
 - **"Learn more" panel** below every explanation — surfaces 1–2 concepts from the same domain (keyword-matched to the question) as collapsible inline cards.
 - **131 flashcards** with three-tier spaced review (Again / Learning / Known).
 - **Cram sheet** — the whole syllabus on one page, for the last days before the exam.
+- **Section quizzes** — 179 short recall questions right below the text they ask about: 3 per concept in Revise, 4–10 per cram sheet section. Explanation and Korean after each answer, a score per section, and a retry for the wrong ones. They are separate from the 463 practice questions and don't count in the dashboard.
 - **Korean on demand** — everything is in English by default, like the exam. A button (or the `K` key) shows the Korean translation of one question, concept, flashcard or cram sheet section. It is hidden during timed exams.
 - **CNCF landscape reference** organized by category for fast recall.
 - **Live dashboard** — questions attempted, overall accuracy, data-driven "weak areas" (your 3 lowest-accuracy domains), exam-run history, days-until-exam countdown, recent answers list.
@@ -38,9 +39,9 @@ A study tool for the **Kubernetes and Cloud Native Associate (KCNA)** exam — 4
 4. Pick a tab:
    - **Dashboard** — where you stand, weak areas, exam countdown, exam-run history, recent answers (all clickable to re-open the question), and flagged questions.
    - **Practice** — *Exam sets*, each as a study run (instant feedback, Korean) or a timed exam (dress rehearsal), and *Free practice* for grinding specific domains. Each answered question shows an explanation, a "Learn more" panel, and a flag button.
-   - **Revise** — read concept deep-dives and add your own notes.
+   - **Revise** — read concept deep-dives, answer the 3 questions at the end of each, and add your own notes.
    - **Flashcards** — quick recall, three-tier review.
-   - **Cram sheet** — condensed notes with a table of contents.
+   - **Cram sheet** — condensed notes with a table of contents and a quiz at the end of each section.
    - **Landscape** — CNCF project reference grid.
 5. **Found a wrong answer key or shaky question?** Hit the flag button on the question, write a one-line reason, save. It shows up on your dashboard. From there, **Open GitHub issue** pre-fills an issue against the fork's repo with the question id, your reason, and the current options/explanation — no token required, just paste-and-submit.
 6. (Optional) Click the **cloud icon** in the header to enable cross-device sync — see [Cross-device sync](#cross-device-sync) below.
@@ -111,7 +112,7 @@ If you fork the repo, the button automatically targets your fork. If you're usin
 
 ## Back up and restore progress
 
-Progress is stored in this browser only. **Export progress** at the bottom of the Dashboard downloads it as a JSON file: exam date, answers, flashcards, runs, notes, reviewed concepts and flags. The file holds only the current user's progress and never the sync token.
+Progress is stored in this browser only. **Export progress** at the bottom of the Dashboard downloads it as a JSON file: exam date, answers, section quiz answers, flashcards, runs, notes, reviewed concepts and flags. The file holds only the current user's progress and never the sync token.
 
 **Import progress**, next to it and on the first screen, restores such a file. The app checks the file, shows what it would replace, and changes nothing until you confirm. Importing replaces all progress saved under that user name. Other users in the browser are not affected.
 
@@ -164,7 +165,7 @@ Every change (answering a question, finishing an exam set, adding a note) is pus
 - **Single source of truth is the Gist.** On pull, the remote overwrites local.
 - **Last-write-wins** on simultaneous edits. Realistically not an issue for a personal prep app.
 - **Token per device.** The token is stored in `localStorage` on each browser. Paste it once per device, not every session.
-- **What syncs:** answered questions, flashcard ratings, exam-run history, your notes, your reviewed-concept set, your flags, and your exam date — i.e. the entire per-user record.
+- **What syncs:** answered questions, section quiz answers, flashcard ratings, exam-run history, your notes, your reviewed-concept set, your flags, and your exam date — i.e. the entire per-user record.
 - **Revoke anytime** at github.com/settings/tokens — the app falls back to localStorage-only when the token is gone.
 
 ---
@@ -202,6 +203,16 @@ If you add many new questions, regenerate the exam sets so they include the new 
 ```bash
 node scripts/generate-exam-sets.js
 ```
+
+### Add section quiz questions
+
+Append to `src/data/section-quiz.json`:
+
+```json
+{ "id": "c001-4", "at": "c001", "q": "Your question text?", "opts": ["A", "B", "C", "D"], "correct": 2, "expl": "Why." }
+```
+
+`at` is where the question appears: a concept id for the Revise tab, or `cram-<n>` for the cram sheet section `## <n>. …`. If you renumber the cram sheet sections, update `at` too.
 
 ### Add flashcards
 
@@ -280,6 +291,7 @@ kcna-prep-app/
 │   │   ├── exam-sets.json            # Generated: 5 practice exams + 6 review sets
 │   │   ├── flashcards.json           # 131 flashcards
 │   │   ├── concepts.json             # 36 curated concept deep-dives
+│   │   ├── section-quiz.json         # 179 recall questions for Revise and the cram sheet
 │   │   ├── study-notes.md            # Cram sheet
 │   │   ├── ko/                       # Korean translations, same ids / headings
 │   │   ├── landscape.json            # CNCF landscape reference
@@ -291,9 +303,10 @@ kcna-prep-app/
 │   │   ├── Practice.jsx              # Container: exam sets + free practice
 │   │   ├── ExamSets.jsx              # Set picker, timed exam, results
 │   │   ├── StudySession.jsx          # Study mode for a set
-│   │   ├── QuestionBody.jsx          # Question with instant feedback, shared by study mode and free practice
+│   │   ├── QuestionBody.jsx          # Question with instant feedback, shared by study mode, free practice and section quizzes
 │   │   ├── FreePractice.jsx          # Untimed filtered practice
 │   │   ├── Revise.jsx                # Concept deep-dives + user notes
+│   │   ├── SectionQuiz.jsx           # Recall questions below a concept or cram sheet section
 │   │   ├── RelatedConcepts.jsx       # "Learn more" panel after explanations
 │   │   ├── Flashcards.jsx            # Three-tier flashcard review
 │   │   ├── CramSheet.jsx             # Cram sheet, one block per heading
@@ -310,6 +323,7 @@ kcna-prep-app/
 │       ├── sync.js                   # Gist API client + sync config
 │       ├── ko.jsx                    # Korean toggle: loading, button, K shortcut
 │       ├── notes.js                  # Splits the cram sheet by heading
+│       ├── quiz.js                   # Section quiz lookup and scores
 │       ├── conceptRender.jsx         # Shared markdown + concept matching
 │       ├── helpers.js                # Date math (daysUntilExam), shuffling
 │       └── theme.js                  # Color tokens, font stacks

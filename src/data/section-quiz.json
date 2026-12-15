@@ -1,0 +1,2329 @@
+[
+  {
+    "id": "c001-1",
+    "at": "c001",
+    "q": "A new Pod exists, but its spec.nodeName is still empty. Which component acts on it next?",
+    "opts": [
+      "kube-scheduler",
+      "kubelet",
+      "kube-proxy",
+      "etcd"
+    ],
+    "correct": 0,
+    "expl": "The scheduler watches for Pods without a node and writes the binding. The kubelet acts only after the Pod has been assigned to its node."
+  },
+  {
+    "id": "c001-2",
+    "at": "c001",
+    "q": "Which components read and write etcd directly?",
+    "opts": [
+      "The scheduler and the controllers",
+      "Every control plane component",
+      "The kubelet on each node",
+      "Only the kube-apiserver"
+    ],
+    "correct": 3,
+    "expl": "Every other component, including the scheduler and the controllers, goes through the API server."
+  },
+  {
+    "id": "c001-3",
+    "at": "c001",
+    "q": "In a kubeadm cluster, what starts the control plane components on a control plane node?",
+    "opts": [
+      "The scheduler, as Jobs",
+      "The kube-proxy, as a DaemonSet",
+      "The kubelet, as static Pods",
+      "The CoreDNS, as a Deployment"
+    ],
+    "correct": 2,
+    "expl": "The kubelet runs on control plane nodes too and starts the API server, scheduler, controller manager and etcd from static Pod manifests."
+  },
+  {
+    "id": "c002-1",
+    "at": "c002",
+    "q": "You see Pods named app-0, app-1 and app-2. Which controller created them?",
+    "opts": [
+      "Deployment",
+      "StatefulSet",
+      "DaemonSet",
+      "Job"
+    ],
+    "correct": 1,
+    "expl": "Ordinal names are the sign of a StatefulSet. Deployment Pods get a hash and a random suffix."
+  },
+  {
+    "id": "c002-2",
+    "at": "c002",
+    "q": "You delete a StatefulSet. What happens to its PVCs by default?",
+    "opts": [
+      "They are deleted with the Pods",
+      "They stay, so the data is kept",
+      "They are bound to a new PV",
+      "They become read-only volumes"
+    ],
+    "correct": 1,
+    "expl": "Keeping the PVCs is intentional: it protects the data of databases and similar workloads."
+  },
+  {
+    "id": "c002-3",
+    "at": "c002",
+    "q": "Which Job field limits how often failed Pods are retried?",
+    "opts": [
+      "backoffLimit",
+      "parallelism",
+      "completions",
+      "concurrencyPolicy"
+    ],
+    "correct": 0,
+    "expl": "completions and parallelism control how many Pods must succeed and run at once. concurrencyPolicy belongs to the CronJob."
+  },
+  {
+    "id": "c003-1",
+    "at": "c003",
+    "q": "On bare metal, a LoadBalancer Service stays pending. What do you install?",
+    "opts": [
+      "CoreDNS",
+      "metrics-server",
+      "Flannel",
+      "MetalLB"
+    ],
+    "correct": 3,
+    "expl": "Without a cloud provider nothing assigns the external IP. MetalLB or kube-vip fills that gap."
+  },
+  {
+    "id": "c003-2",
+    "at": "c003",
+    "q": "What does cluster DNS return for an ExternalName Service?",
+    "opts": [
+      "The IPs of its backing Pods",
+      "A virtual IP in the cluster",
+      "A CNAME to an external host",
+      "The IPs of all cluster nodes"
+    ],
+    "correct": 2,
+    "expl": "ExternalName is only a DNS alias: no ClusterIP, no selector, no endpoints and no proxying."
+  },
+  {
+    "id": "c003-3",
+    "at": "c003",
+    "q": "A Service works at L4. What do you add to route HTTP requests by host or path?",
+    "opts": [
+      "A NodePort",
+      "An EndpointSlice",
+      "An Ingress",
+      "A headless Service"
+    ],
+    "correct": 2,
+    "expl": "Ingress or Gateway API adds L7 routing in front of Services. The other options stay at L4 or below."
+  },
+  {
+    "id": "c004-1",
+    "at": "c004",
+    "q": "The readiness probe of a running container starts to fail. What does Kubernetes do?",
+    "opts": [
+      "Restarts the failing container",
+      "Stops sending it Service traffic",
+      "Moves the Pod to another node",
+      "Deletes the Pod and its volumes"
+    ],
+    "correct": 1,
+    "expl": "Readiness only controls traffic. Restarting is what a failed liveness probe causes."
+  },
+  {
+    "id": "c004-2",
+    "at": "c004",
+    "q": "A Java app needs 3 minutes to boot and its liveness probe keeps killing it. What is the best fix?",
+    "opts": [
+      "Add a startup probe",
+      "Add a second replica",
+      "Remove the readiness probe",
+      "Lower the failureThreshold"
+    ],
+    "correct": 0,
+    "expl": "Liveness stays paused until the startup probe succeeds. A lower failureThreshold would kill the app even sooner."
+  },
+  {
+    "id": "c004-3",
+    "at": "c004",
+    "q": "When does a Pod without a readiness probe count as ready?",
+    "opts": [
+      "When its first request succeeds",
+      "When its liveness probe passes",
+      "When its Service gets a ClusterIP",
+      "When its container starts"
+    ],
+    "correct": 3,
+    "expl": "That is often too early for an app that still has to warm its cache or open database connections."
+  },
+  {
+    "id": "c005-1",
+    "at": "c005",
+    "q": "You change a ConfigMap that a running Pod reads as an environment variable. What does the app see?",
+    "opts": [
+      "The new value after about 1 minute",
+      "The new value on the next request",
+      "An empty value until a redeploy",
+      "The old value until the container restarts"
+    ],
+    "correct": 3,
+    "expl": "Environment variables are set when the container starts. Only files mounted from a ConfigMap update, after a short delay."
+  },
+  {
+    "id": "c005-2",
+    "at": "c005",
+    "q": "How are Secret values stored in etcd by default?",
+    "opts": [
+      "Encrypted with a cluster key",
+      "Hashed with a random salt",
+      "Base64-encoded, not encrypted",
+      "Compressed, then encrypted"
+    ],
+    "correct": 2,
+    "expl": "Base64 is an encoding that anyone can reverse. Encryption at rest has to be switched on in the kube-apiserver."
+  },
+  {
+    "id": "c005-3",
+    "at": "c005",
+    "q": "What do you gain by setting immutable: true on a ConfigMap?",
+    "opts": [
+      "Encrypted values, safer backups",
+      "No accidental edits, fewer watches",
+      "A larger size limit per object",
+      "Automatic Pod restarts on change"
+    ],
+    "correct": 1,
+    "expl": "The kubelet does not need to watch an object that cannot change, which lowers the load on the API server."
+  },
+  {
+    "id": "c006-1",
+    "at": "c006",
+    "q": "Two containers in the same Pod both try to listen on port 8080. What happens?",
+    "opts": [
+      "One of them fails to bind the port",
+      "Each one gets a separate Pod IP",
+      "The kubelet remaps one of the ports",
+      "Requests are balanced between them"
+    ],
+    "correct": 0,
+    "expl": "Containers in a Pod share one network namespace, so they share one IP and one set of ports."
+  },
+  {
+    "id": "c006-2",
+    "at": "c006",
+    "q": "Which part of a Pod holds its network namespace, so that the IP survives an app container restart?",
+    "opts": [
+      "The pause container",
+      "The first init container",
+      "The sidecar proxy",
+      "The startup probe"
+    ],
+    "correct": 0,
+    "expl": "The pause container does nothing but sleep, so the namespace and its IP stay while app containers come and go."
+  },
+  {
+    "id": "c006-3",
+    "at": "c006",
+    "q": "Why does a ping to a ClusterIP usually fail?",
+    "opts": [
+      "It belongs to a cloud load balancer",
+      "It changes after every connection",
+      "It is reachable only from the nodes",
+      "It exists only as kube-proxy rules"
+    ],
+    "correct": 3,
+    "expl": "No network interface owns the address. The rules translate the Service port to a Pod, and nothing answers ICMP."
+  },
+  {
+    "id": "c007-1",
+    "at": "c007",
+    "q": "What makes the Cluster Autoscaler add a node?",
+    "opts": [
+      "High CPU usage on the nodes",
+      "An HPA at its replica maximum",
+      "Pods that cannot be scheduled",
+      "A node that reports disk errors"
+    ],
+    "correct": 2,
+    "expl": "It looks at unschedulable Pods, not at node utilization. Underused nodes matter only for scaling down."
+  },
+  {
+    "id": "c007-2",
+    "at": "c007",
+    "q": "An HPA targets CPU utilization but cannot compute it. What is missing from the Pods?",
+    "opts": [
+      "CPU limits",
+      "CPU requests",
+      "A liveness probe",
+      "A PriorityClass"
+    ],
+    "correct": 1,
+    "expl": "Utilization is a percentage of the request, so without a request there is nothing to divide by."
+  },
+  {
+    "id": "c007-3",
+    "at": "c007",
+    "q": "Which autoscaler changes the CPU and memory requests of a Pod?",
+    "opts": [
+      "Horizontal Pod Autoscaler",
+      "Vertical Pod Autoscaler",
+      "Cluster Autoscaler",
+      "Karpenter"
+    ],
+    "correct": 1,
+    "expl": "The HPA changes the number of replicas. The Cluster Autoscaler and Karpenter change the number of nodes."
+  },
+  {
+    "id": "c008-1",
+    "at": "c008",
+    "q": "You apply a NetworkPolicy in a cluster that runs stock Flannel. What happens?",
+    "opts": [
+      "It is accepted but has no effect",
+      "It is rejected by the API server",
+      "It is enforced for ingress only",
+      "It blocks all traffic in the cluster"
+    ],
+    "correct": 0,
+    "expl": "The API server stores the object, but enforcement is the job of the CNI plugin, and Flannel alone does not do it."
+  },
+  {
+    "id": "c008-2",
+    "at": "c008",
+    "q": "Two policies select the same Pod. One allows port 80, the other allows port 443. What is allowed?",
+    "opts": [
+      "Neither port",
+      "Only the port in the newer policy",
+      "Only the port in the older policy",
+      "Both ports"
+    ],
+    "correct": 3,
+    "expl": "Policies are additive. There is no deny rule and no order between them."
+  },
+  {
+    "id": "c008-3",
+    "at": "c008",
+    "q": "After a default-deny egress policy, apps can no longer resolve Service names. What do you allow?",
+    "opts": [
+      "Port 443 to the API server",
+      "Port 2379 to etcd",
+      "Port 53 to CoreDNS",
+      "Port 10250 to the kubelet"
+    ],
+    "correct": 2,
+    "expl": "DNS is egress traffic too. It needs UDP and TCP 53 to the cluster DNS."
+  },
+  {
+    "id": "c009-1",
+    "at": "c009",
+    "q": "Two Pods on the same node mount the same ReadWriteOnce volume. What happens?",
+    "opts": [
+      "The second one stays Pending",
+      "The second one gets a copy",
+      "Both can use the volume",
+      "The first one loses access"
+    ],
+    "correct": 2,
+    "expl": "ReadWriteOnce means one node, not one Pod. To limit it to a single Pod, use ReadWriteOncePod."
+  },
+  {
+    "id": "c009-2",
+    "at": "c009",
+    "q": "A PVC names a StorageClass. What creates the volume for it on demand?",
+    "opts": [
+      "The CNI plugin",
+      "The CSI driver",
+      "The scheduler",
+      "The CRI runtime"
+    ],
+    "correct": 1,
+    "expl": "The StorageClass is only the blueprint. The CSI driver behind it creates the volume and the matching PV."
+  },
+  {
+    "id": "c009-3",
+    "at": "c009",
+    "q": "A database volume must survive if someone deletes the PVC. Which reclaim policy do you choose?",
+    "opts": [
+      "Retain",
+      "Delete",
+      "Recycle",
+      "Always"
+    ],
+    "correct": 0,
+    "expl": "With Delete, removing the PVC also destroys the underlying volume. Retain keeps it for manual recovery."
+  },
+  {
+    "id": "c010-1",
+    "at": "c010",
+    "q": "You create an Ingress in a fresh cluster and nothing happens. What is most likely missing?",
+    "opts": [
+      "A Gateway resource",
+      "A free node port",
+      "A service mesh",
+      "An Ingress controller"
+    ],
+    "correct": 3,
+    "expl": "An Ingress is only configuration. A controller such as NGINX or Traefik has to read it and route the traffic."
+  },
+  {
+    "id": "c010-2",
+    "at": "c010",
+    "q": "In Gateway API, which resource does an application developer usually own?",
+    "opts": [
+      "Gateway",
+      "GatewayClass",
+      "ReferenceGrant",
+      "HTTPRoute"
+    ],
+    "correct": 3,
+    "expl": "The infrastructure provider owns the GatewayClass and the cluster operator owns the Gateway."
+  },
+  {
+    "id": "c010-3",
+    "at": "c010",
+    "q": "How do you get Gateway API into a cluster?",
+    "opts": [
+      "Enable it with a kube-proxy flag",
+      "Convert an existing Ingress to it",
+      "Install its CRDs and a controller",
+      "Nothing, every cluster includes it"
+    ],
+    "correct": 2,
+    "expl": "Gateway API is not part of core Kubernetes and has its own releases."
+  },
+  {
+    "id": "c011-1",
+    "at": "c011",
+    "q": "A running server needs a security patch. What does immutable infrastructure ask you to do?",
+    "opts": [
+      "Log in and patch it in place",
+      "Build a new image and replace it",
+      "Run the patch with docker exec",
+      "Mount the patch as a volume"
+    ],
+    "correct": 1,
+    "expl": "Instances are replaced, never changed. Manual changes make servers differ from each other over time."
+  },
+  {
+    "id": "c011-2",
+    "at": "c011",
+    "q": "Where should a 12-factor app send its logs?",
+    "opts": [
+      "To stdout and stderr",
+      "To a file in the container",
+      "To a directory on the node",
+      "To its own database table"
+    ],
+    "correct": 0,
+    "expl": "The app treats logs as an event stream, and the platform collects and stores them."
+  },
+  {
+    "id": "c011-3",
+    "at": "c011",
+    "q": "Which statement about cloud native is true?",
+    "opts": [
+      "It can run on-premises",
+      "It needs a public cloud",
+      "It rules out monoliths",
+      "It is any app in a container"
+    ],
+    "correct": 0,
+    "expl": "Cloud native is about how you build and run software, not where. A well-designed monolith can qualify, and a container patched by hand does not."
+  },
+  {
+    "id": "c012-1",
+    "at": "c012",
+    "q": "Which two component groups does every service mesh have?",
+    "opts": [
+      "Data plane and runtime plane",
+      "Ingress and egress gateway",
+      "Trace store and log collector",
+      "Service proxy and control plane"
+    ],
+    "correct": 3,
+    "expl": "The proxies (the data plane) carry the traffic and the control plane configures them. A runtime plane does not exist."
+  },
+  {
+    "id": "c012-2",
+    "at": "c012",
+    "q": "In a sidecar mesh, between which two points does mTLS protect the traffic?",
+    "opts": [
+      "Between the two app processes",
+      "Between the app and its proxy",
+      "Between the two proxies",
+      "Between the proxy and etcd"
+    ],
+    "correct": 2,
+    "expl": "The app still talks plaintext to its own proxy on localhost. Encryption starts and ends at the proxies."
+  },
+  {
+    "id": "c012-3",
+    "at": "c012",
+    "q": "Why would a team choose a sidecarless mode such as Ambient?",
+    "opts": [
+      "To run without a control plane",
+      "To save CPU and memory per Pod",
+      "To replace the cluster's CNI",
+      "To turn off mTLS between Pods"
+    ],
+    "correct": 1,
+    "expl": "A proxy in every Pod costs resources and adds latency. Sidecarless modes move it to the node or the kernel."
+  },
+  {
+    "id": "c013-1",
+    "at": "c013",
+    "q": "Which CNCF project is a container registry?",
+    "opts": [
+      "Helm",
+      "Harbor",
+      "Envoy",
+      "Rook"
+    ],
+    "correct": 1,
+    "expl": "Helm packages applications, Envoy is a service proxy, and Rook runs storage."
+  },
+  {
+    "id": "c013-2",
+    "at": "c013",
+    "q": "OpenTelemetry collects your traces. Which tool can store and show them?",
+    "opts": [
+      "Jaeger",
+      "Flux",
+      "Fluent Bit",
+      "Multus"
+    ],
+    "correct": 0,
+    "expl": "OpenTelemetry has no storage of its own. It sends data to a backend such as Jaeger or Tempo."
+  },
+  {
+    "id": "c013-3",
+    "at": "c013",
+    "q": "What does Rook bring to a cluster?",
+    "opts": [
+      "Networking, by using eBPF",
+      "Delivery, by syncing Git",
+      "Identity, by issuing SVIDs",
+      "Storage, by operating Ceph"
+    ],
+    "correct": 3,
+    "expl": "Rook is an operator for Ceph. The others describe Cilium, the GitOps tools, and SPIRE."
+  },
+  {
+    "id": "c014-1",
+    "at": "c014",
+    "q": "Where does Grafana get the data that it displays?",
+    "opts": [
+      "From its own time-series database",
+      "From the kubelet on every node",
+      "From backends such as Prometheus",
+      "From exemplars stored in etcd"
+    ],
+    "correct": 2,
+    "expl": "Grafana is a visualization layer. It queries Prometheus, Loki, Tempo and others and stores no signals itself."
+  },
+  {
+    "id": "c014-2",
+    "at": "c014",
+    "q": "What does an exemplar let you do?",
+    "opts": [
+      "Jump from a log to a dashboard",
+      "Turn traces into log lines",
+      "Jump from a metric to a trace",
+      "Turn metrics into alerts"
+    ],
+    "correct": 2,
+    "expl": "A histogram bucket can carry a trace ID, so a latency spike leads you straight to a slow request."
+  },
+  {
+    "id": "c014-3",
+    "at": "c014",
+    "q": "Which component supplies the CPU data for kubectl top?",
+    "opts": [
+      "Grafana",
+      "metrics-server",
+      "Alertmanager",
+      "Loki"
+    ],
+    "correct": 1,
+    "expl": "metrics-server keeps recent values in memory for kubectl top and the HPA. It is not a replacement for Prometheus."
+  },
+  {
+    "id": "c015-1",
+    "at": "c015",
+    "q": "Which setup is GitOps as OpenGitOps defines it?",
+    "opts": [
+      "An in-cluster agent pulls from Git",
+      "A CI job runs kubectl after a merge",
+      "An admin applies YAML stored in Git",
+      "A laptop runs Terraform from a repo"
+    ],
+    "correct": 0,
+    "expl": "Keeping files in Git is not enough. An agent has to pull the desired state and keep reconciling it."
+  },
+  {
+    "id": "c015-2",
+    "at": "c015",
+    "q": "Argo CD reports an application as OutOfSync. What does that mean?",
+    "opts": [
+      "The image build has failed",
+      "The Git server is offline",
+      "The Pods fail their probes",
+      "The cluster differs from Git"
+    ],
+    "correct": 3,
+    "expl": "Argo CD compares the live state with the desired state in Git. With self-heal enabled, it also reverts manual changes."
+  },
+  {
+    "id": "c015-3",
+    "at": "c015",
+    "q": "What does a CI system no longer need when you use the pull model?",
+    "opts": [
+      "Access to the image registry",
+      "Access to the Git repository",
+      "A build step for the images",
+      "Credentials for the cluster"
+    ],
+    "correct": 3,
+    "expl": "The agent inside the cluster applies the changes. CI still builds and pushes images and updates Git."
+  },
+  {
+    "id": "c016-1",
+    "at": "c016",
+    "q": "The old and the new version must never run at the same time. Which strategy do you use?",
+    "opts": [
+      "Rolling update",
+      "Blue-green",
+      "Recreate",
+      "Canary"
+    ],
+    "correct": 2,
+    "expl": "Recreate stops all old Pods before it starts new ones, at the price of a short outage. The others run both versions for a while."
+  },
+  {
+    "id": "c016-2",
+    "at": "c016",
+    "q": "Why can't a plain ClusterIP Service send exactly 5% of the traffic to a canary?",
+    "opts": [
+      "It can select only one Pod",
+      "It has no traffic weights",
+      "It accepts only HTTP traffic",
+      "It needs a cloud provider"
+    ],
+    "correct": 1,
+    "expl": "It spreads connections over all ready endpoints. Weights need a mesh, Gateway API or a tool like Argo Rollouts."
+  },
+  {
+    "id": "c016-3",
+    "at": "c016",
+    "q": "Which settings leave a Deployment unable to roll out an update?",
+    "opts": [
+      "maxSurge 0 / maxUnavailable 0",
+      "maxSurge 1 / maxUnavailable 0",
+      "maxSurge 0 / maxUnavailable 1",
+      "maxSurge 1 / maxUnavailable 1"
+    ],
+    "correct": 0,
+    "expl": "With both at 0 it may neither add an extra Pod nor remove one, so nothing can move."
+  },
+  {
+    "id": "c017-1",
+    "at": "c017",
+    "q": "Your cluster moves from Docker Engine to containerd. What happens to images made with docker build?",
+    "opts": [
+      "They run without any change",
+      "They must be built again",
+      "They need a CRI converter",
+      "They lose their image tags"
+    ],
+    "correct": 0,
+    "expl": "They are OCI images, and the image format does not depend on the runtime."
+  },
+  {
+    "id": "c017-2",
+    "at": "c017",
+    "q": "What does containerd call to create the namespaces and cgroups of a container?",
+    "opts": [
+      "kubelet",
+      "CRI-O",
+      "dockershim",
+      "runc"
+    ],
+    "correct": 3,
+    "expl": "runc is the low-level OCI runtime. CRI-O is an alternative to containerd, and the kubelet is the one that calls containerd."
+  },
+  {
+    "id": "c017-3",
+    "at": "c017",
+    "q": "Which runtime isolates containers with lightweight virtual machines?",
+    "opts": [
+      "runc",
+      "CRI-O",
+      "Kata Containers",
+      "containerd"
+    ],
+    "correct": 2,
+    "expl": "gVisor is the other sandboxed option, but it uses a user-space kernel instead of a VM."
+  },
+  {
+    "id": "c018-1",
+    "at": "c018",
+    "q": "A user must lose the right to delete Pods. How do you do that with RBAC?",
+    "opts": [
+      "Add a deny rule for that verb",
+      "Remove the rule that grants it",
+      "Bind a second, read-only Role",
+      "Lower the priority of the Role"
+    ],
+    "correct": 1,
+    "expl": "RBAC only adds permissions. It has no deny rules and no priorities, so a second Role never takes anything away."
+  },
+  {
+    "id": "c018-2",
+    "at": "c018",
+    "q": "A process in a Pod calls the Kubernetes API. Which identity does it use?",
+    "opts": [
+      "The user who created the Pod",
+      "The Pod's ServiceAccount",
+      "The kubelet of its node",
+      "The owner of the namespace"
+    ],
+    "correct": 1,
+    "expl": "If the Pod names none, it gets the default ServiceAccount of its namespace."
+  },
+  {
+    "id": "c018-3",
+    "at": "c018",
+    "q": "An app may read Pods in its own namespace only. What do you create?",
+    "opts": [
+      "A Role and a RoleBinding",
+      "A Role and a ClusterRoleBinding",
+      "A ClusterRole and a ClusterRoleBinding",
+      "A ClusterRole without a binding"
+    ],
+    "correct": 0,
+    "expl": "A Role and a RoleBinding are both limited to one namespace. A ClusterRoleBinding would grant the access everywhere and cannot refer to a Role."
+  },
+  {
+    "id": "c019-1",
+    "at": "c019",
+    "q": "A container tries to use more CPU than its limit. What happens?",
+    "opts": [
+      "It is OOMKilled",
+      "It is rescheduled",
+      "It is evicted",
+      "It is throttled"
+    ],
+    "correct": 3,
+    "expl": "CPU can be slowed down, so nothing is killed. Going over the memory limit ends in an OOMKill."
+  },
+  {
+    "id": "c019-2",
+    "at": "c019",
+    "q": "A single container has equal memory request and limit, but its CPU limit is higher than its CPU request. Which QoS class does the Pod get?",
+    "opts": [
+      "Guaranteed",
+      "BestEffort",
+      "Burstable",
+      "Restricted"
+    ],
+    "correct": 2,
+    "expl": "Guaranteed needs equal values for both CPU and memory in every container. Restricted is a Pod Security profile, not a QoS class."
+  },
+  {
+    "id": "c019-3",
+    "at": "c019",
+    "q": "Which object gives containers in a namespace default requests and limits?",
+    "opts": [
+      "ResourceQuota",
+      "PriorityClass",
+      "LimitRange",
+      "PodDisruptionBudget"
+    ],
+    "correct": 2,
+    "expl": "A ResourceQuota caps the total for the namespace but sets no defaults for single containers."
+  },
+  {
+    "id": "c020-1",
+    "at": "c020",
+    "q": "A guide tells you to install Tiller first. What does that tell you?",
+    "opts": [
+      "It was written for Helm 3",
+      "It was written for Helm 2",
+      "It was written for Flux",
+      "It was written for Kustomize"
+    ],
+    "correct": 1,
+    "expl": "Tiller was the cluster-side part of Helm 2. Since Helm 3 the client talks to the API server directly."
+  },
+  {
+    "id": "c020-2",
+    "at": "c020",
+    "q": "A Helm chart has no value for a field that you must change. What can still change it?",
+    "opts": [
+      "A Kustomize patch",
+      "A new key in values.yaml",
+      "A pre-install hook",
+      "A newer chart revision number"
+    ],
+    "correct": 0,
+    "expl": "Values work only where the chart uses them. Kustomize can patch any field of the rendered YAML."
+  },
+  {
+    "id": "c020-3",
+    "at": "c020",
+    "q": "What does helm template do?",
+    "opts": [
+      "Installs a chart in the cluster",
+      "Creates an empty chart folder",
+      "Uploads a chart to a registry",
+      "Renders manifests locally"
+    ],
+    "correct": 3,
+    "expl": "It prints the final YAML without contacting the cluster, which is handy for review or for other tools."
+  },
+  {
+    "id": "c021-1",
+    "at": "c021",
+    "q": "A node's VM is deleted in the cloud console. Which component removes the Node object?",
+    "opts": [
+      "kube-controller-manager",
+      "kube-scheduler",
+      "CoreDNS",
+      "cloud-controller-manager"
+    ],
+    "correct": 3,
+    "expl": "Its node controller checks the cloud API and removes nodes whose machine no longer exists."
+  },
+  {
+    "id": "c021-2",
+    "at": "c021",
+    "q": "Which task is outside the job of the Cloud Controller Manager?",
+    "opts": [
+      "Creating load balancers",
+      "Setting zone labels on nodes",
+      "Creating storage volumes",
+      "Programming cloud routes"
+    ],
+    "correct": 2,
+    "expl": "Storage belongs to the CSI drivers. The CCM covers load balancers, nodes and routes."
+  },
+  {
+    "id": "c021-3",
+    "at": "c021",
+    "q": "Which part of a cluster does the Cloud Controller Manager belong to?",
+    "opts": [
+      "The worker node agents",
+      "The control plane",
+      "The container runtime",
+      "The CNI plugin"
+    ],
+    "correct": 1,
+    "expl": "It usually runs as a Deployment in kube-system. Do not expect it on every node."
+  },
+  {
+    "id": "c022-1",
+    "at": "c022",
+    "q": "How many member failures can a 4-node etcd cluster survive?",
+    "opts": [
+      "1",
+      "2",
+      "3",
+      "0"
+    ],
+    "correct": 0,
+    "expl": "The quorum of 4 is 3, so only 1 may fail. That is no better than 3 nodes."
+  },
+  {
+    "id": "c022-2",
+    "at": "c022",
+    "q": "A network partition splits a Raft cluster. What does the minority side do?",
+    "opts": [
+      "It stops accepting writes",
+      "It elects its own leader",
+      "It deletes its local data",
+      "It starts a new cluster"
+    ],
+    "correct": 0,
+    "expl": "Without a majority it cannot agree on writes. That is exactly how consensus prevents split brain."
+  },
+  {
+    "id": "c022-3",
+    "at": "c022",
+    "q": "A database runs in a StatefulSet. What protects it from split brain?",
+    "opts": [
+      "The StatefulSet controller",
+      "The stable names of its Pods",
+      "The replication of its volumes",
+      "The database's own consensus"
+    ],
+    "correct": 3,
+    "expl": "A StatefulSet gives identity, not coordination. Replication without agreed writes is how split brain starts."
+  },
+  {
+    "id": "c023-1",
+    "at": "c023",
+    "q": "A Service was created after your Pod started. How can the Pod find it?",
+    "opts": [
+      "Through its environment variables",
+      "Through its own labels",
+      "Through cluster DNS",
+      "Through its mounted token"
+    ],
+    "correct": 2,
+    "expl": "Environment variables list only the Services that existed when the Pod started."
+  },
+  {
+    "id": "c023-2",
+    "at": "c023",
+    "q": "What does DNS return for a headless Service?",
+    "opts": [
+      "One stable virtual IP",
+      "The IPs of its backing Pods",
+      "The IPs of all the nodes",
+      "A CNAME to another host"
+    ],
+    "correct": 1,
+    "expl": "There is no virtual IP and no load balancing by kube-proxy, so a client can reach each Pod directly."
+  },
+  {
+    "id": "c023-3",
+    "at": "c023",
+    "q": "What is client-side discovery?",
+    "opts": [
+      "The client calls one stable virtual address",
+      "The client picks a backend from a registry",
+      "The server sends its address to each client",
+      "The proxy chooses a backend for the client"
+    ],
+    "correct": 1,
+    "expl": "Kubernetes uses the server-side pattern: the client calls the Service address and kube-proxy picks the Pod."
+  },
+  {
+    "id": "c024-1",
+    "at": "c024",
+    "q": "A new CVE is announced. What tells you fastest which images contain the affected package?",
+    "opts": [
+      "The SBOM of each image",
+      "The tag of each image",
+      "The digest of each image",
+      "The signature of each image"
+    ],
+    "correct": 0,
+    "expl": "An SBOM lists every package and version inside the image. The others identify the image but not its contents."
+  },
+  {
+    "id": "c024-2",
+    "at": "c024",
+    "q": "What does a valid cosign signature prove?",
+    "opts": [
+      "That it has no known CVEs",
+      "That it runs as non-root",
+      "That it is small enough",
+      "Where the image came from"
+    ],
+    "correct": 3,
+    "expl": "Signing is about provenance and tampering. You still need a scanner to find vulnerabilities."
+  },
+  {
+    "id": "c024-3",
+    "at": "c024",
+    "q": "What does a multi-stage build keep out of the final image?",
+    "opts": [
+      "The application binary",
+      "The image labels and tags",
+      "Compilers and build tools",
+      "The non-root USER setting"
+    ],
+    "correct": 2,
+    "expl": "Only the result of the build is copied into the last stage. Fewer packages mean fewer CVEs."
+  },
+  {
+    "id": "c025-1",
+    "at": "c025",
+    "q": "Falco sees a shell start inside a container. What does Falco do on its own?",
+    "opts": [
+      "It kills the container",
+      "It blocks the syscall",
+      "It raises an alert",
+      "It isolates the node"
+    ],
+    "correct": 2,
+    "expl": "Falco detects, it does not block. To react automatically you connect it to a response tool."
+  },
+  {
+    "id": "c025-2",
+    "at": "c025",
+    "q": "With readOnlyRootFilesystem: true an app fails because it writes a PID file. What is the best fix?",
+    "opts": [
+      "Run the container as root",
+      "Mount an emptyDir at that path",
+      "Set privileged to true",
+      "Add the SYS_ADMIN capability"
+    ],
+    "correct": 1,
+    "expl": "The app gets one writable folder and the rest of the filesystem stays protected. The other options weaken security."
+  },
+  {
+    "id": "c025-3",
+    "at": "c025",
+    "q": "Which seccomp profile switches syscall filtering off?",
+    "opts": [
+      "Unconfined",
+      "RuntimeDefault",
+      "Localhost",
+      "Baseline"
+    ],
+    "correct": 0,
+    "expl": "RuntimeDefault is the recommended choice and Localhost loads your own profile. Baseline is a Pod Security profile."
+  },
+  {
+    "id": "c026-1",
+    "at": "c026",
+    "q": "The first request to a Knative service that has scaled to zero is slow. Why?",
+    "opts": [
+      "The DNS record has expired",
+      "The image has to be rebuilt",
+      "The node has to reboot first",
+      "A Pod has to start first"
+    ],
+    "correct": 3,
+    "expl": "This is the cold start: the Pod is created, scheduled and warmed up before it can answer."
+  },
+  {
+    "id": "c026-2",
+    "at": "c026",
+    "q": "KEDA has already started the first Pod. What scales the workload from 1 to N?",
+    "opts": [
+      "A VPA that KEDA manages",
+      "The Cluster Autoscaler",
+      "The Knative activator",
+      "An HPA that KEDA manages"
+    ],
+    "correct": 3,
+    "expl": "KEDA handles the step between 0 and 1 itself and leaves the rest to an HPA. It wraps the HPA and does not replace it."
+  },
+  {
+    "id": "c026-3",
+    "at": "c026",
+    "q": "Which workload fits serverless best?",
+    "opts": [
+      "An API with constant heavy traffic",
+      "A database that keeps its own state",
+      "A webhook called a few times a day",
+      "A trading app that needs low latency"
+    ],
+    "correct": 2,
+    "expl": "Rare, bursty work gains most from scaling to zero. Steady load, state and strict latency fit badly."
+  },
+  {
+    "id": "c027-1",
+    "at": "c027",
+    "q": "Which role owns the SLOs, the error budgets and the incident response?",
+    "opts": [
+      "Application developer",
+      "Site reliability engineer",
+      "Network administrator",
+      "Security engineer"
+    ],
+    "correct": 1,
+    "expl": "SRE treats reliability as an engineering task and balances it against the speed of delivery."
+  },
+  {
+    "id": "c027-2",
+    "at": "c027",
+    "q": "Who builds the self-service golden paths that developers use?",
+    "opts": [
+      "Platform engineer",
+      "Storage administrator",
+      "Application developer",
+      "FinOps engineer"
+    ],
+    "correct": 0,
+    "expl": "The platform team makes safe self-service possible, so developers do not need cluster-admin rights."
+  },
+  {
+    "id": "c027-3",
+    "at": "c027",
+    "q": "In the usual division of roles, who owns the CI/CD pipelines and the IaC?",
+    "opts": [
+      "DevOps engineer",
+      "Security engineer",
+      "Network administrator",
+      "Storage administrator"
+    ],
+    "correct": 0,
+    "expl": "DevOps covers the automation between development and production. Small teams often combine several roles."
+  },
+  {
+    "id": "c028-1",
+    "at": "c028",
+    "q": "Who decides whether a CNCF project moves up to Graduated?",
+    "opts": [
+      "The Governing Board of the CNCF",
+      "The Kubernetes release team",
+      "The maintainers of the project",
+      "The Technical Oversight Committee"
+    ],
+    "correct": 3,
+    "expl": "The TOC accepts and promotes projects. The Governing Board handles funding and business matters."
+  },
+  {
+    "id": "c028-2",
+    "at": "c028",
+    "q": "Which document describes a planned enhancement to Kubernetes?",
+    "opts": [
+      "SBOM",
+      "SLA",
+      "KEP",
+      "CRD"
+    ],
+    "correct": 2,
+    "expl": "A Kubernetes Enhancement Proposal drives every non-trivial change. An SBOM lists the contents of an image."
+  },
+  {
+    "id": "c028-3",
+    "at": "c028",
+    "q": "How long is a deprecated beta API still served, at the least?",
+    "opts": [
+      "3 months or 1 minor release",
+      "9 months or 3 minor releases",
+      "Until the next minor release",
+      "Until the next major version"
+    ],
+    "correct": 1,
+    "expl": "The longer of the two applies. Lasting for the whole major version is the promise for stable APIs."
+  },
+  {
+    "id": "c029-1",
+    "at": "c029",
+    "q": "\"99.2% of requests in the last hour finished within 200 ms.\" What is this?",
+    "opts": [
+      "An SLO",
+      "An SLI",
+      "An SLA",
+      "An error budget"
+    ],
+    "correct": 1,
+    "expl": "It is a measurement. An SLO would be the target, and an SLA the contract with a customer."
+  },
+  {
+    "id": "c029-2",
+    "at": "c029",
+    "q": "Your SLO is 99.9% over 30 days. How much downtime does the error budget allow?",
+    "opts": [
+      "About 43 minutes",
+      "About 4 minutes",
+      "About 7 hours",
+      "About 3 days"
+    ],
+    "correct": 0,
+    "expl": "The budget is 1 minus the SLO: 0.1% of 720 hours is about 43 minutes."
+  },
+  {
+    "id": "c029-3",
+    "at": "c029",
+    "q": "The error budget is used up. What should the team do?",
+    "opts": [
+      "Raise the SLO to 100%",
+      "Ship features faster",
+      "Loosen the customer SLA",
+      "Pause risky releases"
+    ],
+    "correct": 3,
+    "expl": "With no budget left, reliability work comes first. A target of 100% is never the right answer."
+  },
+  {
+    "id": "c030-1",
+    "at": "c030",
+    "q": "Work is piling up in a queue faster than it is processed. Which part of USE is this?",
+    "opts": [
+      "Utilization",
+      "Errors",
+      "Saturation",
+      "Duration"
+    ],
+    "correct": 2,
+    "expl": "Saturation is work that the resource cannot handle yet. Utilization is how busy it is. Duration belongs to RED."
+  },
+  {
+    "id": "c030-2",
+    "at": "c030",
+    "q": "Which golden signal has no counterpart in RED?",
+    "opts": [
+      "Latency",
+      "Traffic",
+      "Saturation",
+      "Errors"
+    ],
+    "correct": 2,
+    "expl": "Rate matches traffic, errors match errors, and duration matches latency."
+  },
+  {
+    "id": "c030-3",
+    "at": "c030",
+    "q": "Where should per-request data such as a request ID go?",
+    "opts": [
+      "Into metric labels",
+      "Into trace spans",
+      "Into metric names",
+      "Into SLO targets"
+    ],
+    "correct": 1,
+    "expl": "As a label, every ID creates a new time series and fills the memory of Prometheus."
+  },
+  {
+    "id": "c031-1",
+    "at": "c031",
+    "q": "In which language do you write OPA policies?",
+    "opts": [
+      "Rego",
+      "Python",
+      "YAML",
+      "Go"
+    ],
+    "correct": 0,
+    "expl": "Rego is OPA's own declarative query language. YAML policies are the approach of Kyverno."
+  },
+  {
+    "id": "c031-2",
+    "at": "c031",
+    "q": "In Gatekeeper, which object applies a rule to chosen resources?",
+    "opts": [
+      "ConstraintTemplate",
+      "ClusterRole",
+      "NetworkPolicy",
+      "Constraint"
+    ],
+    "correct": 3,
+    "expl": "The ConstraintTemplate holds the Rego rule. A Constraint says where and with which values it applies."
+  },
+  {
+    "id": "c031-3",
+    "at": "c031",
+    "q": "How can you check an OPA policy before it reaches a cluster?",
+    "opts": [
+      "Deploy it and watch for denials",
+      "Ask the kubelet to validate it",
+      "Store it in etcd and read it back",
+      "Run opa test against sample data"
+    ],
+    "correct": 3,
+    "expl": "Policies are code, so a CI pipeline can test them like application code."
+  },
+  {
+    "id": "c032-1",
+    "at": "c032",
+    "q": "Where does the namespace belong in a manifest?",
+    "opts": [
+      "At the top level",
+      "Inside spec",
+      "Inside metadata",
+      "Inside status"
+    ],
+    "correct": 2,
+    "expl": "Exam options that put namespace next to apiVersion and kind have the wrong shape."
+  },
+  {
+    "id": "c032-2",
+    "at": "c032",
+    "q": "Which built-in namespace holds the Lease objects for node heartbeats?",
+    "opts": [
+      "kube-system",
+      "kube-node-lease",
+      "kube-public",
+      "default"
+    ],
+    "correct": 1,
+    "expl": "kube-system holds the system components, and kube-public holds the cluster-info ConfigMap."
+  },
+  {
+    "id": "c032-3",
+    "at": "c032",
+    "q": "Which of these objects does not belong to any namespace?",
+    "opts": [
+      "PersistentVolume",
+      "PersistentVolumeClaim",
+      "ServiceAccount",
+      "ConfigMap"
+    ],
+    "correct": 0,
+    "expl": "PVs, Nodes, StorageClasses and ClusterRoles are cluster-scoped. The claim that uses a PV is namespaced."
+  },
+  {
+    "id": "c033-1",
+    "at": "c033",
+    "q": "Which tool would you use to create the VPC and the cluster itself?",
+    "opts": [
+      "Terraform",
+      "Argo CD",
+      "Tekton",
+      "Flux"
+    ],
+    "correct": 0,
+    "expl": "Creating infrastructure is the job of IaC. Argo CD and Flux manage what runs inside an existing cluster."
+  },
+  {
+    "id": "c033-2",
+    "at": "c033",
+    "q": "A GitHub Actions workflow runs terraform apply. What is Terraform in this setup?",
+    "opts": [
+      "A CI/CD tool run by Git",
+      "A GitOps agent in the cluster",
+      "A build tool for images",
+      "An IaC tool run by a pipeline"
+    ],
+    "correct": 3,
+    "expl": "Being started by a pipeline does not change what the tool does: it provisions infrastructure."
+  },
+  {
+    "id": "c033-3",
+    "at": "c033",
+    "q": "What does Crossplane make possible?",
+    "opts": [
+      "Running CI pipelines as a series of Kubernetes Pods",
+      "Splitting traffic between two application versions",
+      "Managing cloud resources as Kubernetes objects",
+      "Encrypting Secrets before they are stored in Git"
+    ],
+    "correct": 2,
+    "expl": "A database or bucket becomes a custom resource, so Argo CD can reconcile it like any other object."
+  },
+  {
+    "id": "c034-1",
+    "at": "c034",
+    "q": "A Pod shows ImagePullBackOff. Which cause fits?",
+    "opts": [
+      "Too little CPU on the nodes",
+      "A wrong image tag",
+      "A failing liveness probe",
+      "A missing ConfigMap key"
+    ],
+    "correct": 1,
+    "expl": "The node is already chosen, but the image cannot be pulled. A missing key would show CreateContainerConfigError."
+  },
+  {
+    "id": "c034-2",
+    "at": "c034",
+    "q": "A container ended with OOMKilled and exit code 137. What happened?",
+    "opts": [
+      "It went over its CPU limit",
+      "It went over its memory limit",
+      "It lost its network connection",
+      "It failed its readiness probe"
+    ],
+    "correct": 1,
+    "expl": "Too much CPU only leads to throttling, and a failed readiness probe only stops the traffic."
+  },
+  {
+    "id": "c034-3",
+    "at": "c034",
+    "q": "A Pod is Pending with the event FailedScheduling. Which cause fits?",
+    "opts": [
+      "A taint that it does not tolerate",
+      "A registry that needs a password",
+      "An application error at startup",
+      "A Service with a wrong selector"
+    ],
+    "correct": 0,
+    "expl": "No node fits the Pod. Registry and application errors can appear only after a node has been chosen."
+  },
+  {
+    "id": "c035-1",
+    "at": "c035",
+    "q": "A Pod is Pending. Which command is the best first step?",
+    "opts": [
+      "kubectl logs",
+      "kubectl exec",
+      "kubectl top pod",
+      "kubectl describe pod"
+    ],
+    "correct": 3,
+    "expl": "The events at the end of describe show the reason. No container has run yet, so there are no logs."
+  },
+  {
+    "id": "c035-2",
+    "at": "c035",
+    "q": "A container crashed and was restarted. How do you read the output of the crashed instance?",
+    "opts": [
+      "kubectl logs --follow",
+      "kubectl exec -it",
+      "kubectl logs --previous",
+      "kubectl get pod -o yaml"
+    ],
+    "correct": 2,
+    "expl": "Plain kubectl logs shows the new instance, which may not have failed yet."
+  },
+  {
+    "id": "c035-3",
+    "at": "c035",
+    "q": "You need a shell to inspect a running distroless container. Which command helps?",
+    "opts": [
+      "kubectl exec",
+      "kubectl attach",
+      "kubectl debug",
+      "kubectl cp"
+    ],
+    "correct": 2,
+    "expl": "The image has no shell, so exec cannot start one. kubectl debug adds an ephemeral container that brings its own tools."
+  },
+  {
+    "id": "c036-1",
+    "at": "c036",
+    "q": "Pods are Running, but the Service has no endpoints. What do you check first?",
+    "opts": [
+      "The image and its pull policy",
+      "The selector and the Pod labels",
+      "The CoreDNS Pods and their logs",
+      "The node and its kernel version"
+    ],
+    "correct": 1,
+    "expl": "Kubernetes accepts a Service with a wrong selector without any error. It just matches no Pods."
+  },
+  {
+    "id": "c036-2",
+    "at": "c036",
+    "q": "Which Service field must match the port that the application listens on?",
+    "opts": [
+      "targetPort",
+      "port",
+      "nodePort",
+      "clusterIP"
+    ],
+    "correct": 0,
+    "expl": "port is the Service's own port, and it can be different."
+  },
+  {
+    "id": "c036-3",
+    "at": "c036",
+    "q": "kubectl port-forward to the Pod works, but calls through the Service fail. Where is the problem?",
+    "opts": [
+      "In the application code",
+      "In the container image",
+      "In the Pod's memory limit",
+      "In the Service settings"
+    ],
+    "correct": 3,
+    "expl": "The test bypassed the Service and the app answered, so check the selector and the ports of the Service."
+  },
+  {
+    "id": "cram-1-1",
+    "at": "cram-1",
+    "q": "A mutating webhook adds a label to a Pod. When does validating admission run?",
+    "opts": [
+      "Before it, on the original object",
+      "At the same time, on both versions",
+      "Later, once etcd has stored it",
+      "Afterwards, on the changed object"
+    ],
+    "correct": 3,
+    "expl": "Mutate first, validate second. This way the check sees the object that will really be stored."
+  },
+  {
+    "id": "cram-1-2",
+    "at": "cram-1",
+    "q": "Which question does the scheduler answer in its filtering phase?",
+    "opts": [
+      "Is the image already on the node?",
+      "Which node has the highest score?",
+      "Can the node satisfy the CPU request?",
+      "Which node is the most balanced?"
+    ],
+    "correct": 2,
+    "expl": "Filtering removes nodes that cannot run the Pod. Image locality and balance only rank the nodes that are left."
+  },
+  {
+    "id": "cram-1-3",
+    "at": "cram-1",
+    "q": "Which three top-level fields does every Kubernetes object need?",
+    "opts": [
+      "apiVersion, kind, namespace",
+      "apiVersion, kind, metadata",
+      "kind, metadata, status",
+      "kind, metadata, data"
+    ],
+    "correct": 1,
+    "expl": "namespace sits inside metadata, status is written by controllers, and data is for ConfigMaps and Secrets."
+  },
+  {
+    "id": "cram-1-4",
+    "at": "cram-1",
+    "q": "Which built-in namespace can even unauthenticated users read?",
+    "opts": [
+      "kube-public",
+      "kube-system",
+      "kube-node-lease",
+      "default"
+    ],
+    "correct": 0,
+    "expl": "It holds the cluster-info ConfigMap and is otherwise almost empty. Never put anything secret there."
+  },
+  {
+    "id": "cram-1-5",
+    "at": "cram-1",
+    "q": "How do you declare a native sidecar container?",
+    "opts": [
+      "As an init container with restartPolicy: Always",
+      "As a main container with a sidecar annotation",
+      "As a second Pod that runs on the same node",
+      "As a DaemonSet in the kube-system namespace"
+    ],
+    "correct": 0,
+    "expl": "It starts before the main container and keeps running beside it. A normal init container has to finish first."
+  },
+  {
+    "id": "cram-1-6",
+    "at": "cram-1",
+    "q": "When does the preStop hook run?",
+    "opts": [
+      "After SIGKILL is sent",
+      "Right after the container starts",
+      "Between two liveness probes",
+      "Before SIGTERM is sent"
+    ],
+    "correct": 3,
+    "expl": "It gives the app time to drain connections. postStart is the hook that runs right after the start."
+  },
+  {
+    "id": "cram-1-7",
+    "at": "cram-1",
+    "q": "Which event does a PodDisruptionBudget limit?",
+    "opts": [
+      "A kernel panic",
+      "A rolling update",
+      "Draining a node",
+      "An OOM kill"
+    ],
+    "correct": 2,
+    "expl": "It covers voluntary evictions only. Rolling updates follow maxSurge and maxUnavailable instead."
+  },
+  {
+    "id": "cram-1-8",
+    "at": "cram-1",
+    "q": "A container sets CPU and memory limits but no requests. What does Kubernetes do?",
+    "opts": [
+      "Sets the requests to zero",
+      "Copies the limits to the requests",
+      "Rejects the Pod at admission",
+      "Ignores the limits as well"
+    ],
+    "correct": 1,
+    "expl": "If every container does this for CPU and memory, the Pod becomes Guaranteed and may need more room than you expected."
+  },
+  {
+    "id": "cram-1-9",
+    "at": "cram-1",
+    "q": "A PVC stays Pending although its StorageClass exists. What is the most likely cause?",
+    "opts": [
+      "Its Pod has no liveness probe",
+      "Its provisioner is not installed",
+      "Its namespace has no quota",
+      "Its reclaim policy is Retain"
+    ],
+    "correct": 1,
+    "expl": "The class only names a provisioner. The driver itself often has to be installed as an operator or Helm chart."
+  },
+  {
+    "id": "cram-1-10",
+    "at": "cram-1",
+    "q": "What does an operator add to a CRD?",
+    "opts": [
+      "A controller that runs the app",
+      "A second copy of the API server",
+      "A dashboard for cluster admins",
+      "A namespace for the app's Pods"
+    ],
+    "correct": 0,
+    "expl": "The CRD only defines a new kind. The operator's controller knows how to back up, fail over and upgrade the app."
+  },
+  {
+    "id": "cram-2-1",
+    "at": "cram-2",
+    "q": "Which component moves the packets from one Pod to another?",
+    "opts": [
+      "The kube-proxy",
+      "The CoreDNS server",
+      "The API server",
+      "The CNI plugin"
+    ],
+    "correct": 3,
+    "expl": "kube-proxy only programs the rules that turn a Service IP into a Pod IP. It does not carry the traffic."
+  },
+  {
+    "id": "cram-2-2",
+    "at": "cram-2",
+    "q": "Which component can Cilium replace by using eBPF?",
+    "opts": [
+      "CoreDNS",
+      "containerd",
+      "kube-proxy",
+      "etcd"
+    ],
+    "correct": 2,
+    "expl": "Cilium programs the Service translation directly in the kernel, without iptables rules."
+  },
+  {
+    "id": "cram-2-3",
+    "at": "cram-2",
+    "q": "What is the full DNS name of the Service web in the namespace prod?",
+    "opts": [
+      "prod.web.svc.cluster.local",
+      "web.svc.prod.cluster.local",
+      "web.prod.svc.cluster.local",
+      "web.prod.pod.cluster.local"
+    ],
+    "correct": 2,
+    "expl": "The order is Service, namespace, svc, cluster domain. The pod form is for records of single Pods."
+  },
+  {
+    "id": "cram-2-4",
+    "at": "cram-2",
+    "q": "IPVS mode is deprecated. Which kube-proxy mode is recommended in its place?",
+    "opts": [
+      "userspace",
+      "nftables",
+      "conntrack",
+      "ipset"
+    ],
+    "correct": 1,
+    "expl": "nftables is GA since v1.33. The userspace mode was removed long ago, and the other two are not kube-proxy modes."
+  },
+  {
+    "id": "cram-2-5",
+    "at": "cram-2",
+    "q": "You create a LoadBalancer Service. What else does it get automatically?",
+    "opts": [
+      "A NodePort and a ClusterIP",
+      "An Ingress and an HTTPRoute",
+      "A CNAME and an SRV record",
+      "A Gateway and a certificate"
+    ],
+    "correct": 0,
+    "expl": "The types stack: LoadBalancer builds on NodePort, which builds on ClusterIP."
+  },
+  {
+    "id": "cram-2-6",
+    "at": "cram-2",
+    "q": "No NetworkPolicy selects a Pod. Which traffic can reach it?",
+    "opts": [
+      "Traffic from its namespace only",
+      "Traffic from its own node only",
+      "No traffic except DNS",
+      "Traffic from any source"
+    ],
+    "correct": 3,
+    "expl": "The default is allow-all. Only after a policy selects the Pod is everything else denied."
+  },
+  {
+    "id": "cram-2-7",
+    "at": "cram-2",
+    "q": "Why did EndpointSlices replace the Endpoints object?",
+    "opts": [
+      "It could not store IPv4 addresses",
+      "It worked only with cloud providers",
+      "It had to be created by an admin",
+      "One object per Service did not scale"
+    ],
+    "correct": 3,
+    "expl": "A Service with thousands of Pods made one huge object. EndpointSlices split the list into small pieces."
+  },
+  {
+    "id": "cram-2-8",
+    "at": "cram-2",
+    "q": "What is the current status of the Ingress API?",
+    "opts": [
+      "Removed from Kubernetes",
+      "Still in beta",
+      "Supported, but frozen",
+      "Merged into kube-proxy"
+    ],
+    "correct": 2,
+    "expl": "It stays stable and usable, but new features go into Gateway API."
+  },
+  {
+    "id": "cram-3-1",
+    "at": "cram-3",
+    "q": "Which standard defines how images are pushed to and pulled from a registry?",
+    "opts": [
+      "OCI Image-spec",
+      "OCI Distribution-spec",
+      "OCI Runtime-spec",
+      "CRI"
+    ],
+    "correct": 1,
+    "expl": "The Image-spec covers the image format and the Runtime-spec covers how a container is run."
+  },
+  {
+    "id": "cram-3-2",
+    "at": "cram-3",
+    "q": "Which project does the binary runsc belong to?",
+    "opts": [
+      "gVisor",
+      "Kata Containers",
+      "containerd",
+      "CRI-O"
+    ],
+    "correct": 0,
+    "expl": "It is not a typo of runc. runsc is a sandboxed runtime with a user-space kernel."
+  },
+  {
+    "id": "cram-3-3",
+    "at": "cram-3",
+    "q": "Which of these is a low-level container runtime?",
+    "opts": [
+      "crun",
+      "crio",
+      "containerd",
+      "cgroups"
+    ],
+    "correct": 0,
+    "expl": "crio and containerd are high-level runtimes that call a low-level one. cgroups is a kernel feature."
+  },
+  {
+    "id": "cram-3-4",
+    "at": "cram-3",
+    "q": "A Pod uses the image nginx without a tag and sets no pull policy. Which policy applies?",
+    "opts": [
+      "IfNotPresent",
+      "Never",
+      "OnFailure",
+      "Always"
+    ],
+    "correct": 3,
+    "expl": "No tag means latest, and latest defaults to Always. With an explicit tag the default is IfNotPresent."
+  },
+  {
+    "id": "cram-3-5",
+    "at": "cram-3",
+    "q": "What is K3d?",
+    "opts": [
+      "A K3s release for edge devices",
+      "A graphical dashboard for K3s",
+      "A tool that runs K3s in Docker",
+      "A storage driver built into K3s"
+    ],
+    "correct": 2,
+    "expl": "K3s is the lightweight distribution. K3d is a wrapper that makes test clusters quick to create on a laptop."
+  },
+  {
+    "id": "cram-3-6",
+    "at": "cram-3",
+    "q": "Which project extends Kubernetes to edge devices that may go offline?",
+    "opts": [
+      "Crossplane",
+      "KubeEdge",
+      "Knative",
+      "Harbor"
+    ],
+    "correct": 1,
+    "expl": "KubeEdge keeps devices working without a connection. K3s is the other common answer for edge and IoT."
+  },
+  {
+    "id": "cram-4-1",
+    "at": "cram-4",
+    "q": "Vulnerability scanning of images belongs to which of the 4Cs?",
+    "opts": [
+      "Cluster",
+      "Container",
+      "Cloud",
+      "Code"
+    ],
+    "correct": 1,
+    "expl": "Minimal base images and non-root users belong here too. RBAC and network policy are part of Cluster."
+  },
+  {
+    "id": "cram-4-2",
+    "at": "cram-4",
+    "q": "Violating Pods should still run, but the user should see a message in kubectl. Which PSA mode is this?",
+    "opts": [
+      "warn",
+      "audit",
+      "enforce",
+      "baseline"
+    ],
+    "correct": 0,
+    "expl": "audit writes to the audit log instead, and enforce rejects the Pod. baseline is a profile, not a mode."
+  },
+  {
+    "id": "cram-4-3",
+    "at": "cram-4",
+    "q": "Which Pod Security profile requires non-root containers and dropping all capabilities?",
+    "opts": [
+      "Baseline",
+      "Privileged",
+      "Unconfined",
+      "Restricted"
+    ],
+    "correct": 3,
+    "expl": "Baseline only blocks known privilege escalations such as hostNetwork and privileged containers."
+  },
+  {
+    "id": "cram-4-4",
+    "at": "cram-4",
+    "q": "A ClusterRole is bound with a RoleBinding in the namespace dev. Where does it grant access?",
+    "opts": [
+      "In all the namespaces",
+      "Only on cluster-scoped objects",
+      "Only in the namespace dev",
+      "Nowhere, it is invalid"
+    ],
+    "correct": 2,
+    "expl": "The binding decides the scope. The same ClusterRole with a ClusterRoleBinding would apply everywhere."
+  },
+  {
+    "id": "cram-4-5",
+    "at": "cram-4",
+    "q": "What kind of ServiceAccount token does a Pod get since v1.24?",
+    "opts": [
+      "A permanent token in a Secret",
+      "A password from a ConfigMap",
+      "A projected token that expires",
+      "A certificate signed by etcd"
+    ],
+    "correct": 2,
+    "expl": "The tokens are time-bound and made for one audience, so a stolen token is worth much less."
+  },
+  {
+    "id": "cram-4-6",
+    "at": "cram-4",
+    "q": "Which policy engine uses plain Kubernetes YAML and needs no new language?",
+    "opts": [
+      "Gatekeeper",
+      "Kyverno",
+      "Falco",
+      "Clair"
+    ],
+    "correct": 1,
+    "expl": "Gatekeeper uses Rego. Falco detects runtime anomalies and Clair scans images."
+  },
+  {
+    "id": "cram-4-7",
+    "at": "cram-4",
+    "q": "Which pair belongs to the same job, signing images?",
+    "opts": [
+      "cosign / sigstore",
+      "Trivy / Grype",
+      "CycloneDX / SPDX",
+      "AppArmor / SELinux"
+    ],
+    "correct": 0,
+    "expl": "Trivy and Grype scan, CycloneDX and SPDX are SBOM formats, and AppArmor and SELinux control access at runtime."
+  },
+  {
+    "id": "cram-5-1",
+    "at": "cram-5",
+    "q": "An app starts in two seconds and finishes open requests when it gets SIGTERM. Which factor is this?",
+    "opts": [
+      "Concurrency",
+      "Port binding",
+      "Backing services",
+      "Disposability"
+    ],
+    "correct": 3,
+    "expl": "Disposability means fast startup and graceful shutdown, so instances can be replaced at any time."
+  },
+  {
+    "id": "cram-5-2",
+    "at": "cram-5",
+    "q": "Every build that passes its tests goes to production with no manual step. What is this called?",
+    "opts": [
+      "Continuous Delivery",
+      "Continuous Integration",
+      "Progressive Delivery",
+      "Continuous Deployment"
+    ],
+    "correct": 3,
+    "expl": "With Continuous Delivery the build is ready to release, but a person still makes the decision."
+  },
+  {
+    "id": "cram-5-3",
+    "at": "cram-5",
+    "q": "What is the safest way to roll back in GitOps?",
+    "opts": [
+      "Run kubectl rollout undo",
+      "Edit the live Deployment",
+      "Revert the commit in Git",
+      "Restart the GitOps agent"
+    ],
+    "correct": 2,
+    "expl": "You change the desired state and the agent reconciles. A change made only in the cluster is drift, and the agent may undo it."
+  },
+  {
+    "id": "cram-5-4",
+    "at": "cram-5",
+    "q": "Which tool ramps up a canary step by step and checks metrics?",
+    "opts": [
+      "Argo Workflows",
+      "Argo Rollouts",
+      "Tekton",
+      "Sealed Secrets"
+    ],
+    "correct": 1,
+    "expl": "Flagger is the other common choice. Argo Workflows and Tekton run pipelines."
+  },
+  {
+    "id": "cram-5-5",
+    "at": "cram-5",
+    "q": "What is the main cost of a blue-green deployment?",
+    "opts": [
+      "Double resources during the switch",
+      "Downtime while the Pods restart",
+      "A slow and manual rollback",
+      "Mixed versions for many hours"
+    ],
+    "correct": 0,
+    "expl": "Both environments run in full until the switch. In return, the rollback is instant."
+  },
+  {
+    "id": "cram-5-6",
+    "at": "cram-5",
+    "q": "With Sealed Secrets, what can you safely commit to Git?",
+    "opts": [
+      "The SealedSecret object",
+      "The base64-encoded Secret",
+      "The controller's private key",
+      "The decrypted YAML file"
+    ],
+    "correct": 0,
+    "expl": "Only the controller in the cluster can decrypt it. A normal Secret is just encoded, so anyone can read it."
+  },
+  {
+    "id": "cram-5-7",
+    "at": "cram-5",
+    "q": "You hand over your application code, and the platform builds, deploys and scales it. Which model is this?",
+    "opts": [
+      "CaaS",
+      "FaaS",
+      "IaaS",
+      "PaaS"
+    ],
+    "correct": 3,
+    "expl": "With CaaS you bring finished containers, and with FaaS you bring single functions."
+  },
+  {
+    "id": "cram-5-8",
+    "at": "cram-5",
+    "q": "Which part of a service mesh is istiod?",
+    "opts": [
+      "The data plane",
+      "The sidecar proxy",
+      "The control plane",
+      "The ingress gateway"
+    ],
+    "correct": 2,
+    "expl": "istiod sends routes and certificates to the proxies. Envoy is the proxy that carries the traffic."
+  },
+  {
+    "id": "cram-5-9",
+    "at": "cram-5",
+    "q": "Which CNCF maturity level calls for a security audit and broad adoption?",
+    "opts": [
+      "Incubating",
+      "Graduated",
+      "Sandbox",
+      "Certified"
+    ],
+    "correct": 1,
+    "expl": "Incubating asks for real production users, and Sandbox is for early experiments. Certified is a label for Kubernetes distributions."
+  },
+  {
+    "id": "cram-6-1",
+    "at": "cram-6",
+    "q": "You want to track how many Pods are pending right now. Which metric type fits?",
+    "opts": [
+      "Counter",
+      "Gauge",
+      "Histogram",
+      "Summary"
+    ],
+    "correct": 1,
+    "expl": "The number can go up and down. A counter only goes up."
+  },
+  {
+    "id": "cram-6-2",
+    "at": "cram-6",
+    "q": "You need the p99 latency across 20 instances. Which metric type should the app expose?",
+    "opts": [
+      "Histogram",
+      "Summary",
+      "Gauge",
+      "Counter"
+    ],
+    "correct": 0,
+    "expl": "Histogram buckets can be added up across instances. The quantiles of a Summary are calculated in each client and cannot be combined."
+  },
+  {
+    "id": "cram-6-3",
+    "at": "cram-6",
+    "q": "How does Prometheus normally get its metrics?",
+    "opts": [
+      "It receives them from the apps",
+      "It reads them from log files",
+      "It queries them from etcd",
+      "It scrapes the targets over HTTP"
+    ],
+    "correct": 3,
+    "expl": "Prometheus is pull-based. An exporter helps when a system does not offer a /metrics endpoint itself."
+  },
+  {
+    "id": "cram-6-4",
+    "at": "cram-6",
+    "q": "What should a liveness probe check?",
+    "opts": [
+      "The database connection",
+      "All downstream services",
+      "Only the process itself",
+      "The cluster's DNS"
+    ],
+    "correct": 2,
+    "expl": "If it depends on the database, a short database outage restarts healthy apps in a loop. Use readiness for dependencies."
+  },
+  {
+    "id": "cram-6-5",
+    "at": "cram-6",
+    "q": "Which HTTP status code counts as a success for an httpGet probe?",
+    "opts": [
+      "404",
+      "500",
+      "302",
+      "503"
+    ],
+    "correct": 2,
+    "expl": "Every code from 200 to 399 is a success. Codes from 400 up are failures."
+  },
+  {
+    "id": "cram-6-6",
+    "at": "cram-6",
+    "q": "Which metric label is most likely to overload Prometheus?",
+    "opts": [
+      "region",
+      "user_id",
+      "method",
+      "status_code"
+    ],
+    "correct": 1,
+    "expl": "Every user creates new time series. The other labels have only a few possible values."
+  },
+  {
+    "id": "cram-6-7",
+    "at": "cram-6",
+    "q": "What is special about tail-based sampling?",
+    "opts": [
+      "It decides after seeing the trace",
+      "It decides at the first request",
+      "It keeps every trace for a day",
+      "It works only for metrics"
+    ],
+    "correct": 0,
+    "expl": "Because it knows the whole trace, it can keep the slow and failed ones. Head-based sampling decides at the start."
+  },
+  {
+    "id": "cram-7-1",
+    "at": "cram-7",
+    "q": "Each month a team gets a report of its cloud costs, but nothing is billed to its budget. What is this?",
+    "opts": [
+      "Chargeback",
+      "Rightsizing",
+      "Bin packing",
+      "Showback"
+    ],
+    "correct": 3,
+    "expl": "Showback only informs. With chargeback the team really pays, which forces accountability."
+  },
+  {
+    "id": "cram-7-2",
+    "at": "cram-7",
+    "q": "Tagging resources and building cost dashboards belong to which FinOps phase?",
+    "opts": [
+      "Optimize",
+      "Operate",
+      "Crawl",
+      "Inform"
+    ],
+    "correct": 3,
+    "expl": "Inform creates visibility. Optimize then cuts the waste, and Operate keeps it that way. Crawl is a maturity level."
+  },
+  {
+    "id": "cram-7-3",
+    "at": "cram-7",
+    "q": "Which nodes are 60 to 90% cheaper but can be taken away at any time?",
+    "opts": [
+      "Reserved nodes",
+      "Control plane nodes",
+      "Spot nodes",
+      "Bare metal nodes"
+    ],
+    "correct": 2,
+    "expl": "They fit work that can be interrupted. Tolerations and PDBs help to handle the interruptions."
+  },
+  {
+    "id": "cram-7-4",
+    "at": "cram-7",
+    "q": "Cost control is automated and part of the daily development workflow. Which maturity level is this?",
+    "opts": [
+      "Walk",
+      "Run",
+      "Crawl",
+      "Operate"
+    ],
+    "correct": 1,
+    "expl": "Crawl is manual and reactive, and Walk has formal processes and KPIs. Operate is a phase, not a level."
+  },
+  {
+    "id": "cram-8-1",
+    "at": "cram-8",
+    "q": "Which project shows how much your Kubernetes workloads cost?",
+    "opts": [
+      "OpenCost",
+      "Contour",
+      "Thanos",
+      "Longhorn"
+    ],
+    "correct": 0,
+    "expl": "Contour is an ingress controller, Thanos stores metrics for the long term, and Longhorn provides storage."
+  },
+  {
+    "id": "cram-8-2",
+    "at": "cram-8",
+    "q": "Which pair of projects does GitOps?",
+    "opts": [
+      "Argo CD / Flux",
+      "Tekton / Argo Workflows",
+      "Istio / Linkerd",
+      "Kyverno / Gatekeeper"
+    ],
+    "correct": 0,
+    "expl": "The others are CI and workflow tools, service meshes and policy engines."
+  },
+  {
+    "id": "cram-8-3",
+    "at": "cram-8",
+    "q": "Which project watches running containers for suspicious behaviour?",
+    "opts": [
+      "cosign",
+      "Harbor",
+      "Trivy",
+      "Falco"
+    ],
+    "correct": 3,
+    "expl": "cosign signs images, Harbor stores them, and Trivy scans them, all before the container runs."
+  },
+  {
+    "id": "cram-8-4",
+    "at": "cram-8",
+    "q": "Which project keeps Prometheus metrics for the long term?",
+    "opts": [
+      "Tempo",
+      "Zipkin",
+      "Thanos",
+      "Loki"
+    ],
+    "correct": 2,
+    "expl": "Cortex and Mimir do the same job. Tempo and Zipkin are for traces, and Loki is for logs."
+  },
+  {
+    "id": "cram-9-1",
+    "at": "cram-9",
+    "q": "You want to select Pods by their team name. Where do you put the name?",
+    "opts": [
+      "In an annotation",
+      "In a Pod label",
+      "In the Pod's status",
+      "In an image tag"
+    ],
+    "correct": 1,
+    "expl": "Selectors work with labels. Annotations hold extra information that you cannot select by."
+  },
+  {
+    "id": "cram-9-2",
+    "at": "cram-9",
+    "q": "A queue worker should run zero Pods while the queue is empty. Which scaler fits best?",
+    "opts": [
+      "VPA",
+      "KEDA",
+      "Karpenter",
+      "Cluster Autoscaler"
+    ],
+    "correct": 1,
+    "expl": "KEDA watches the queue and scales to zero. Karpenter and the Cluster Autoscaler work on nodes, and the VPA on requests."
+  },
+  {
+    "id": "cram-9-3",
+    "at": "cram-9",
+    "q": "Which scaler picks a suitable instance type just in time instead of growing a fixed node group?",
+    "opts": [
+      "Karpenter",
+      "Cluster Autoscaler",
+      "KEDA",
+      "HPA"
+    ],
+    "correct": 0,
+    "expl": "The Cluster Autoscaler changes the size of node groups that you defined in advance."
+  },
+  {
+    "id": "cram-9-4",
+    "at": "cram-9",
+    "q": "Only one Pod in the whole cluster may write to a volume. Which access mode do you need?",
+    "opts": [
+      "ReadWriteOnce",
+      "ReadWriteMany",
+      "ReadOnlyMany",
+      "ReadWriteOncePod"
+    ],
+    "correct": 3,
+    "expl": "ReadWriteOnce limits the volume to one node, so several Pods on that node could still write."
+  },
+  {
+    "id": "cram-9-5",
+    "at": "cram-9",
+    "q": "Which part of Knative delivers CloudEvents from a source to a subscriber?",
+    "opts": [
+      "Serving",
+      "Autoscaler",
+      "Eventing",
+      "Activator"
+    ],
+    "correct": 2,
+    "expl": "Serving runs HTTP services and scales them to zero. The autoscaler and the activator are parts of Serving."
+  },
+  {
+    "id": "cram-9-6",
+    "at": "cram-9",
+    "q": "What replaced PodSecurityPolicy after its removal in v1.25?",
+    "opts": [
+      "Pod Disruption Budget",
+      "Network Policy",
+      "Pod Security Admission",
+      "Security Context"
+    ],
+    "correct": 2,
+    "expl": "PSA applies the Pod Security Standards to a namespace through labels."
+  },
+  {
+    "id": "cram-10-1",
+    "at": "cram-10",
+    "q": "What is the kubectl short name for statefulsets?",
+    "opts": [
+      "ss",
+      "sts",
+      "sfs",
+      "state"
+    ],
+    "correct": 1,
+    "expl": "Compare ds for daemonsets and rs for replicasets."
+  },
+  {
+    "id": "cram-10-2",
+    "at": "cram-10",
+    "q": "How do you test whether the user jane may delete Pods?",
+    "opts": [
+      "kubectl auth can-i delete pods --as=jane",
+      "kubectl delete pods --user=jane --check",
+      "kubectl get rolebindings --for=jane --verbs",
+      "kubectl describe user jane --permissions"
+    ],
+    "correct": 0,
+    "expl": "can-i asks the API server and answers yes or no, without deleting anything. The other three commands do not exist in this form."
+  },
+  {
+    "id": "cram-10-3",
+    "at": "cram-10",
+    "q": "Which command moves the Pods off a node before maintenance?",
+    "opts": [
+      "kubectl cordon",
+      "kubectl uncordon",
+      "kubectl scale",
+      "kubectl drain"
+    ],
+    "correct": 3,
+    "expl": "cordon only stops new Pods from being scheduled there. drain also evicts the running ones and respects PDBs."
+  },
+  {
+    "id": "cram-10-4",
+    "at": "cram-10",
+    "q": "Where does kubectl look for its configuration by default?",
+    "opts": [
+      "$HOME/.kubectl/config",
+      "/etc/kubectl/config",
+      "/var/lib/kube/config",
+      "$HOME/.kube/config"
+    ],
+    "correct": 3,
+    "expl": "You can point to another file with --kubeconfig or the KUBECONFIG variable."
+  },
+  {
+    "id": "cram-10-5",
+    "at": "cram-10",
+    "q": "Which command shows the documentation of a single field, such as pod.spec.containers?",
+    "opts": [
+      "kubectl describe",
+      "kubectl get",
+      "kubectl explain",
+      "kubectl diff"
+    ],
+    "correct": 2,
+    "expl": "describe shows a real object in the cluster with its events, not the meaning of the fields."
+  },
+  {
+    "id": "cram-11-1",
+    "at": "cram-11",
+    "q": "In which order does an API request pass these checks?",
+    "opts": [
+      "Authorization, authentication, admission",
+      "Authentication, authorization, admission",
+      "Authentication, admission, authorization",
+      "Admission, authentication, authorization"
+    ],
+    "correct": 1,
+    "expl": "First who you are, then what you may do, then whether the object itself is acceptable. Only then is it stored in etcd."
+  },
+  {
+    "id": "cram-11-2",
+    "at": "cram-11",
+    "q": "Which tool is matched with the right job?",
+    "opts": [
+      "Trivy scans images",
+      "Falco signs images",
+      "cosign filters syscalls",
+      "Kyverno builds images"
+    ],
+    "correct": 0,
+    "expl": "cosign signs, Falco detects anomalies at runtime, and Kyverno enforces policies at admission."
+  },
+  {
+    "id": "cram-11-3",
+    "at": "cram-11",
+    "q": "Which list names the FinOps phases in order?",
+    "opts": [
+      "Inform, Optimize, Operate",
+      "Crawl, Walk, Run",
+      "Optimize, Operate, Inform",
+      "Plan, Build, Run"
+    ],
+    "correct": 0,
+    "expl": "Crawl, Walk, Run are the maturity levels, a separate idea."
+  },
+  {
+    "id": "cram-11-4",
+    "at": "cram-11",
+    "q": "Which of these is a Linux kernel feature and not a container runtime?",
+    "opts": [
+      "crun",
+      "runsc",
+      "kata",
+      "cgroups"
+    ],
+    "correct": 3,
+    "expl": "Runtimes use cgroups to limit resources. crun is a low-level runtime, and runsc and kata are sandboxed ones."
+  },
+  {
+    "id": "cram-11-5",
+    "at": "cram-11",
+    "q": "How long does Kubernetes promise to keep an alpha API?",
+    "opts": [
+      "For one minor release",
+      "For nine months",
+      "There is no promise",
+      "For the major version"
+    ],
+    "correct": 2,
+    "expl": "An alpha API can change or disappear in any release. Stable APIs stay for the whole major version."
+  }
+]
