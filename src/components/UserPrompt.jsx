@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import { User, ChevronRight } from 'lucide-react';
+import { User, ChevronRight, Upload } from 'lucide-react';
 import Card from './Card';
+import ImportButton from './ImportButton';
 import { T, fontBody, fontHead, fontMono } from '../utils/theme';
 
-export default function UserPrompt({ existingUsers, onSubmit }) {
+export default function UserPrompt({ existingUsers, onSubmit, onImport }) {
   const [name, setName] = useState('');
 
   const submit = (n) => {
@@ -146,6 +147,30 @@ export default function UserPrompt({ existingUsers, onSubmit }) {
               </div>
             </div>
           )}
+
+          <div style={{ marginTop: 22, paddingTop: 18, borderTop: `1px solid ${T.border}` }}>
+            <div style={{ fontSize: 13, color: T.textMuted, lineHeight: 1.55, marginBottom: 10 }}>
+              Exported your progress before? Restore it from the file.
+            </div>
+            <ImportButton
+              onFile={onImport}
+              style={{
+                padding: '6px 12px',
+                background: 'transparent',
+                color: T.text,
+                border: `1px solid ${T.border}`,
+                borderRadius: 2,
+                cursor: 'pointer',
+                fontFamily: fontBody,
+                fontSize: 13,
+                display: 'flex',
+                alignItems: 'center',
+                gap: 8,
+              }}
+            >
+              <Upload size={13} /> Import progress
+            </ImportButton>
+          </div>
         </Card>
       </div>
     </div>
