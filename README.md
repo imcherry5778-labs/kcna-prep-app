@@ -10,8 +10,9 @@ A study tool for the **Kubernetes and Cloud Native Associate (KCNA)** exam — 4
 
 ## Features
 
-- **463 practice questions** with detailed explanations, split into 5 practice exams of 60 questions mixed by the current exam weights (44 / 28 / 16 / 12%), plus 6 review sets with the rest.
-- **Timed exam mode** — 60 questions, 90-minute countdown, question navigator with in-exam flagging, review-answers screen.
+- **463 practice questions** with detailed explanations, split into 5 practice exams of 60 questions mixed by the current exam weights (44 / 28 / 16 / 12%), plus 6 review sets with the rest. Answer options are balanced in length, so the longest one is no hint.
+- **Study mode for every set** — no clock, the answer and explanation right after each question, Korean on demand, and a question strip showing what you got right and wrong. Each answer is saved as you go. Study runs are labelled in the history and don't count as exam scores.
+- **Timed exam mode** — the dress rehearsal: 60 questions, 90-minute countdown, question navigator with in-exam flagging, no feedback or Korean until you submit, review-answers screen.
 - **Free practice mode** — filter by domain, source, only-unanswered, only-previously-wrong; shuffle the deck; instant feedback.
 - **36 concept deep-dives** in the Revise tab — each with summary, key points, common traps, and related terms. Write your own notes alongside the curated set.
 - **"Learn more" panel** below every explanation — surfaces 1–2 concepts from the same domain (keyword-matched to the question) as collapsible inline cards.
@@ -24,6 +25,7 @@ A study tool for the **Kubernetes and Cloud Native Associate (KCNA)** exam — 4
 - **Question flagging** — mark any question whose answer or explanation looks wrong with a written reason; flagged items pile up on your dashboard. One click opens a pre-filled GitHub issue against the fork's own repo so the question bank can be corrected.
 - **Review past attempts anytime** — every exam run and every recent answer is clickable from the dashboard, so you can revisit a question without restarting practice.
 - **Optional cross-device sync** via a private GitHub Gist — open the app on your phone, tablet, or another laptop and see the same progress (including your exam date and flags).
+- **Export and import** — save your progress to a file and restore it in any browser.
 - **No backend, no accounts, no tracking** — everything runs in your browser. The Gist sync talks directly to github.com; nothing else.
 
 ---
@@ -35,7 +37,7 @@ A study tool for the **Kubernetes and Cloud Native Associate (KCNA)** exam — 4
 3. **Pick your exam date.** Right after the name screen, set the date you're sitting the exam. The header countdown reads from this. Click the countdown number anytime to change it.
 4. Pick a tab:
    - **Dashboard** — where you stand, weak areas, exam countdown, exam-run history, recent answers (all clickable to re-open the question), and flagged questions.
-   - **Practice** — two modes: *Exam sets (timed)* for dress rehearsal, *Free practice (untimed)* for grinding specific domains. Each answered question shows an explanation, a "Learn more" panel, and a flag button.
+   - **Practice** — *Exam sets*, each as a study run (instant feedback, Korean) or a timed exam (dress rehearsal), and *Free practice* for grinding specific domains. Each answered question shows an explanation, a "Learn more" panel, and a flag button.
    - **Revise** — read concept deep-dives and add your own notes.
    - **Flashcards** — quick recall, three-tier review.
    - **Cram sheet** — condensed notes with a table of contents.
@@ -97,13 +99,23 @@ No manual change needed — both vars are wired to whatever you called the fork.
 
 Question quality matters more than quantity for an exam, so the app has a built-in feedback loop:
 
-1. **In a question's review (free practice or after submitting an exam set)**, click the flag icon. Write a short reason ("answer key looks wrong", "option C is ambiguous", "explanation contradicts the right answer"). Save.
+1. **In a question's review (free practice, study mode, or after submitting a timed exam)**, click the flag icon. Write a short reason ("answer key looks wrong", "option C is ambiguous", "explanation contradicts the right answer"). Save.
 2. The flag is stored on your user record and pushed to your Gist if sync is on. It also surfaces on the Dashboard's **Flagged for review** section.
 3. From the dashboard, **Open GitHub issue** opens a pre-filled new-issue page on the fork's repo (read from `VITE_ISSUES_REPO`). It includes the question id, the question text, all options, the current "correct" answer, and your reason. You just hit submit.
 
 **No token needed.** This works the same way as a `mailto:` link — your browser navigates to the new-issue URL with the body pre-filled. GitHub asks you to log in to actually submit.
 
 If you fork the repo, the button automatically targets your fork. If you're using the original at `fmanimashaun/kcna-prep-app`, the issue lands there and I'll review it.
+
+---
+
+## Back up and restore progress
+
+Progress is stored in this browser only. **Export progress** at the bottom of the Dashboard downloads it as a JSON file: exam date, answers, flashcards, runs, notes, reviewed concepts and flags. The file holds only the current user's progress and never the sync token.
+
+**Import progress**, next to it and on the first screen, restores such a file. The app checks the file, shows what it would replace, and changes nothing until you confirm. Importing replaces all progress saved under that user name. Other users in the browser are not affected.
+
+If you use Gist sync, the imported progress replaces the synced copy too. On a cleared browser, connect sync first and import afterwards, because connecting to an existing Gist replaces the local data.
 
 ---
 
@@ -277,7 +289,9 @@ kcna-prep-app/
 │   │   ├── Section.jsx, Card.jsx, Filters.jsx
 │   │   ├── Dashboard.jsx             # Snapshot, weak areas, exam history, flagged list
 │   │   ├── Practice.jsx              # Container: exam sets + free practice
-│   │   ├── ExamSets.jsx              # Timed exam picker + active + results
+│   │   ├── ExamSets.jsx              # Set picker, timed exam, results
+│   │   ├── StudySession.jsx          # Study mode for a set
+│   │   ├── QuestionBody.jsx          # Question with instant feedback, shared by study mode and free practice
 │   │   ├── FreePractice.jsx          # Untimed filtered practice
 │   │   ├── Revise.jsx                # Concept deep-dives + user notes
 │   │   ├── RelatedConcepts.jsx       # "Learn more" panel after explanations
@@ -288,9 +302,11 @@ kcna-prep-app/
 │   │   ├── QuestionReviewModal.jsx   # Re-open any past answer for review
 │   │   ├── UserPrompt.jsx            # First-load name entry
 │   │   ├── ExamDatePrompt.jsx        # Per-user exam date capture + edit
+│   │   ├── ImportButton.jsx, ImportDialog.jsx  # Restore progress from a file
 │   │   └── SyncPanel.jsx             # Gist sync setup modal
 │   └── utils/
 │       ├── storage.js                # Per-user localStorage schema
+│       ├── backup.js                 # Export file format and import checks
 │       ├── sync.js                   # Gist API client + sync config
 │       ├── ko.jsx                    # Korean toggle: loading, button, K shortcut
 │       ├── notes.js                  # Splits the cram sheet by heading

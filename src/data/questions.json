@@ -3629,7 +3629,7 @@
     "id": "q0247"
   },
   {
-    "q": "Which observability pillar is typically the most voluminous and potentially most expensive to store and process?",
+    "q": "When production applications run with debug-level output, which observability signal grows the most in volume and storage cost?",
     "opts": [
       "Metrics",
       "Traces",
@@ -3638,7 +3638,7 @@
       "SLOs"
     ],
     "correct": 2,
-    "expl": "Applications often generate vast amounts of log data, especially at debug levels or in verbose systems. While metrics and traces can also be large, raw log volumes frequently surpass them, leading to significant storage and processing costs in centralized logging systems.",
+    "expl": "Debug-level output writes a log line for many internal steps, so the volume of logs grows quickly, and with it the cost of storing and indexing them. Metrics stay compact because they are aggregated numbers. Traces can also get large at high traffic, which is why they are usually sampled, but the log level does not drive their volume.",
     "d": "obs",
     "src": "prep",
     "id": "q0248"
