@@ -1,12 +1,12 @@
 import { useState, useEffect } from 'react';
-import { Clock, Infinity as InfinityIcon } from 'lucide-react';
+import { ListChecks, Infinity as InfinityIcon } from 'lucide-react';
 import FreePractice from './FreePractice';
 import ExamSets from './ExamSets';
 import { T, fontBody, fontMono } from '../utils/theme';
 
 const MODES = [
-  { id: 'exam', label: 'Exam sets (timed)', icon: Clock },
-  { id: 'free', label: 'Free practice (untimed)', icon: InfinityIcon },
+  { id: 'exam', label: 'Exam sets', icon: ListChecks },
+  { id: 'free', label: 'Free practice', icon: InfinityIcon },
 ];
 
 export default function Practice({
