@@ -704,7 +704,7 @@
     "opts": [
       "Logs, Alerts, Dashboards",
       "Metrics, Logs, Traces",
-      "CPU, Memory, Disk",
+      "Metrics, Uptime, Cost",
       "Monitoring, Logging, Security"
     ],
     "correct": 1,
@@ -801,7 +801,7 @@
     "q": "A canary deployment:",
     "opts": [
       "Replaces all instances at once in a single cutover",
-      "Routes a small share of traffic to the new version, increasing if healthy",
+      "Sends a small share of traffic to the new version first",
       "Maintains two full environments and switches all traffic at cutover",
       "Replaces pods one at a time without any traffic shaping"
     ],
@@ -979,7 +979,7 @@
     "opts": [
       "To provide detailed descriptive information about a resource",
       "To define network access rules between resources",
-      "To attach identifying metadata for selection and organization",
+      "To attach key/value metadata used to select objects",
       "To specify resource requests and limits for containers",
       "To store multi-line configuration data"
     ],
@@ -2868,9 +2868,9 @@
     "q": "From a Platform Operator's perspective, what is a major benefit of Application Developers adhering to standardized logging formats and exposing Prometheus metrics?",
     "opts": [
       "It reduces the number of programming languages the Operator needs to support.",
-      "It simplifies the setup and maintenance of centralized observability and monitoring systems.",
+      "It makes central monitoring systems easier to set up and maintain.",
       "It eliminates the need for Kubernetes RBAC policies.",
-      "It guarantees that applications will be completely bug-free.",
+      "It lets Kubernetes restart applications that log an error.",
       "It allows Operators to directly modify application source code."
     ],
     "correct": 1,
@@ -2914,7 +2914,7 @@
     "opts": [
       "Persistent block storage management for functions.",
       "A framework for building complex stateful workflows.",
-      "Request-driven compute with autoscaling (including scale-to-zero) for deploying containers.",
+      "Running containers that scale with requests, down to zero.",
       "A distributed database optimized for serverless workloads.",
       "A graphical user interface for managing Kubernetes clusters."
     ],
@@ -2974,7 +2974,7 @@
     "opts": [
       "Metrics",
       "Logs",
-      "Traces (Distributed Tracing)",
+      "Traces",
       "Events",
       "Alerts"
     ],
@@ -2989,7 +2989,7 @@
     "opts": [
       "Targets push metrics to the Prometheus server via an agent.",
       "Prometheus queries a central message bus where targets publish metrics.",
-      "Prometheus actively scrapes (pulls) metrics from HTTP endpoints exposed by the targets.",
+      "Prometheus pulls metrics from HTTP endpoints on the targets.",
       "Targets write metrics directly to Prometheus's time-series database (TSDB).",
       "Prometheus uses SNMP traps sent by the targets."
     ],
@@ -3003,7 +3003,7 @@
     "q": "How can Kubernetes resource usage metrics (like CPU and memory consumption per Pod) directly inform cost management efforts?",
     "opts": [
       "By automatically adjusting application code to be more efficient.",
-      "By providing data to identify over-provisioned resources and potential waste.",
+      "By showing which resources are over-provisioned.",
       "By enforcing strict network policies to reduce data transfer costs.",
       "By predicting future cloud provider price changes.",
       "By increasing the number of replicas for cost distribution."
@@ -3156,7 +3156,7 @@
       "Traces",
       "Logs",
       "Dashboards",
-      "Service Level Objectives (SLOs)"
+      "Alerts"
     ],
     "correct": 2,
     "expl": "Logs record discrete, timestamped events, often including detailed contextual information like error messages, stack traces, and specific variable values at the time of the event. This makes them ideal for post-mortem debugging of specific incidents.",
@@ -3197,11 +3197,11 @@
   {
     "q": "OpenTelemetry aims to standardize which parts of the observability pipeline?",
     "opts": [
-      "Only the visualization layer (dashboards).",
-      "Only the long-term storage of metrics data.",
-      "The generation, collection, and export of telemetry data (APIs, SDKs, protocols).",
-      "Only the alerting and notification mechanisms.",
-      "The configuration format for Prometheus scrape jobs."
+      "How dashboards are built and shared between teams.",
+      "How metrics are compressed and stored for the long term.",
+      "How telemetry data is generated, collected and exported.",
+      "How alerts are routed to the engineers who are on call.",
+      "How Prometheus scrape jobs are configured in a cluster."
     ],
     "correct": 2,
     "expl": "OpenTelemetry provides vendor-neutral APIs, SDKs for instrumenting code, a collector for processing/exporting data, and protocols (like OTLP) to standardize how telemetry data is produced and transmitted, aiming to avoid vendor lock-in at the instrumentation level.",
@@ -3243,7 +3243,7 @@
     "opts": [
       "To store long-term metrics data collected by Prometheus.",
       "To generate alerts based on Prometheus metrics.",
-      "To provide data visualization and dashboarding for Prometheus metrics (and other sources).",
+      "To visualize Prometheus metrics in dashboards.",
       "To replace the Prometheus server for scraping targets.",
       "To manage Prometheus configuration files."
     ],
@@ -3258,8 +3258,8 @@
     "opts": [
       "The total count of a metric over a time range.",
       "The average value of a gauge metric over a time range.",
-      "The per-second average rate of increase for a counter metric over a time range.",
-      "The 95th percentile value of a histogram metric.",
+      "The average per-second increase of a counter.",
+      "The 95th percentile value of a histogram.",
       "The current value of a metric label."
     ],
     "correct": 2,
@@ -3421,11 +3421,11 @@
   {
     "q": "What is a potential downside of relying only on logs for observability?",
     "opts": [
-      "Logs cannot capture detailed error messages.",
-      "Logs are difficult to aggregate and query for trends or patterns across many instances.",
-      "Logs do not provide timestamps for events.",
-      "Logs cannot be generated by most modern applications.",
-      "Logs cannot be stored centrally."
+      "Logs cannot carry detailed error messages.",
+      "Logs make it hard to see trends across instances.",
+      "Logs do not record when an event happened.",
+      "Logs have to use one fixed format across all services.",
+      "Logs are lost unless distributed tracing is enabled."
     ],
     "correct": 1,
     "expl": "Logs (especially unstructured, high-volume ones) are expensive to aggregate, index, and query for trends across many instances. Calculating aggregate behavior (request rates, error percentages) from raw logs is far less efficient than using metrics, and reconstructing request flow across services is much harder without traces. The three signals (logs, metrics, traces) are complementary; relying solely on logs leaves gaps.",
@@ -3437,7 +3437,7 @@
     "q": "Allocating costs based on Namespace in Kubernetes is a common strategy. What is a prerequisite for this approach to be effective?",
     "opts": [
       "All Pods must run with hostNetwork: true.",
-      "Resources (Pods, PVCs, Services) must be consistently deployed into appropriate team/application-specific Namespaces.",
+      "Each team or application must use its own Namespaces.",
       "The cluster must use the Cluster Autoscaler.",
       "All applications must be instrumented with OpenTelemetry.",
       "Only LoadBalancer services should be used for external access."
@@ -3498,8 +3498,8 @@
     "opts": [
       "Writing logs only in binary format for performance.",
       "Writing log entries as plain text strings with embedded timestamps.",
-      "Writing logs in a consistent, machine-readable format (e.g., JSON) with key-value pairs.",
-      "Only logging metrics data instead of event descriptions.",
+      "Writing logs as consistent key-value data, often in JSON.",
+      "Writing only metrics data instead of event descriptions.",
       "Encrypting all log messages before writing them to disk."
     ],
     "correct": 2,
@@ -3527,8 +3527,8 @@
     "q": "How can FinOps principles, which emphasize cloud financial accountability, be applied within a Kubernetes environment?",
     "opts": [
       "By giving developers unrestricted access to create cloud resources.",
-      "By focusing solely on reducing performance to minimize costs.",
-      "By integrating cost visibility (via observability) into engineering workflows and decision-making.",
+      "By lowering performance targets until the cloud bill shrinks.",
+      "By making costs visible to engineers when they make decisions.",
       "By manually approving every deployment to the cluster.",
       "By using only open source software to avoid licensing fees."
     ],
@@ -3541,11 +3541,11 @@
   {
     "q": "What is a key challenge when collecting traces in high-throughput systems?",
     "opts": [
-      "Traces do not support capturing latency information.",
-      "Generating and storing trace data for every request can be resource-intensive and costly.",
-      "Traces cannot be correlated with logs or metrics.",
-      "Trace data cannot be visualized effectively.",
-      "Only specific programming languages support trace instrumentation."
+      "Traces cannot record how long an operation took.",
+      "Tracing every request produces costly data volumes.",
+      "Traces cannot be linked to related logs or metrics.",
+      "Trace data is available only after a request has failed.",
+      "Trace instrumentation exists for only a few languages."
     ],
     "correct": 1,
     "expl": "Capturing detailed trace data for every single request in a high-volume system can generate massive amounts of data and add performance overhead. Sampling (collecting traces for a subset of requests) is often employed to manage this overhead while still providing representative insights.",
@@ -3556,11 +3556,11 @@
   {
     "q": "If you see rapidly increasing cardinality for a specific Prometheus metric, what is a likely cause related to labels?",
     "opts": [
-      "The scrape interval for the metric's job is too short.",
-      "The metric name itself is changing frequently.",
-      "A label value associated with the metric is highly dynamic and unique per instance/request (e.g., user ID, Pod ID, timestamp).",
-      "The Alertmanager configuration is incorrect.",
-      "The remote_write endpoint is unavailable."
+      "The scrape interval set for the metric's job is too short.",
+      "The same label is attached to several different metrics.",
+      "A label holds a different value for every user or request.",
+      "The Alertmanager route groups alerts by too many labels.",
+      "The label values are longer than the default size limit."
     ],
     "correct": 2,
     "expl": "High cardinality is almost always caused by labels having too many unique values. Using identifiers like user IDs, session IDs, request IDs, or exact timestamps as label values creates a new time series for each unique value, leading to cardinality explosion.",
@@ -3586,11 +3586,11 @@
   {
     "q": "What is the role of time-series data (metrics) in proactive observability?",
     "opts": [
-      "Primarily useful only for debugging specific past incidents.",
-      "Used to establish baselines, detect anomalies, and predict future trends or potential issues.",
-      "Only valuable when combined with distributed tracing data.",
-      "Cannot be used effectively for real-time alerting.",
-      "Replaced entirely by structured logging in modern systems."
+      "It is mainly useful for debugging incidents in the past.",
+      "It sets baselines and reveals anomalies early.",
+      "It adds value only when combined with distributed traces.",
+      "It arrives too late to be used for real-time alerting.",
+      "It has been replaced by structured logs in modern systems."
     ],
     "correct": 1,
     "expl": "Analyzing trends, seasonality, and deviations from normal patterns in metrics data allows teams to detect potential problems (e.g., resource exhaustion, performance degradation) before they cause significant user impact. This enables proactive alerting and capacity planning.",
@@ -3662,7 +3662,7 @@
     "q": "How can cloud provider cost explorers or billing dashboards be used in conjunction with Kubernetes observability tools?",
     "opts": [
       "To replace the need for Prometheus monitoring within the cluster.",
-      "To get a high-level view of overall spend, which can then be correlated with granular usage data from Kubernetes tools.",
+      "To see total spend and compare it with usage inside the cluster.",
       "To configure Kubernetes NetworkPolicies automatically based on cost.",
       "To directly adjust Pod resource requests based on billing alerts.",
       "To provide distributed tracing across cloud services."
@@ -3722,7 +3722,7 @@
     "q": "How does the declarative nature of Kubernetes manifests support cloud-native application delivery principles?",
     "opts": [
       "By requiring developers to specify exact imperative commands for deployment.",
-      "By allowing users to define the desired state, leaving the how to the orchestrator's control loop.",
+      "By letting users state the result and leaving the steps to controllers.",
       "By enforcing the use of specific programming languages for applications.",
       "By automatically generating Git repositories for each application.",
       "By integrating directly with billing systems for cost management."
@@ -3794,16 +3794,16 @@
     "id": "q0258"
   },
   {
-    "q": "What is the primary function of a container registry (e.g., Docker Hub, Google Container Registry, Harbor) in the CI/CD process?",
+    "q": "What is the primary function of a container registry (e.g., Docker Hub, Google Artifact Registry, Harbor) in the CI/CD process?",
     "opts": [
       "To store source code repositories.",
       "To run automated unit and integration tests.",
-      "To store and distribute container images built by the CI process.",
+      "To store and distribute the container images built by CI.",
       "To host Kubernetes manifest files declaratively defining deployments.",
       "To manage DNS records for deployed applications."
     ],
     "correct": 2,
-    "expl": "A container registry (e.g., Docker Hub, GCR, Harbor, ECR) stores the container images produced by CI and distributes them to downstream environments. Kubernetes nodes pull the exact image referenced in a Pod/Deployment manifest from the registry, making it the central artifact store that connects build pipelines to runtime clusters.",
+    "expl": "A container registry (e.g., Docker Hub, Google Artifact Registry, Harbor, Amazon ECR) stores the container images produced by CI and distributes them to downstream environments. Kubernetes nodes pull the exact image referenced in a Pod/Deployment manifest from the registry, making it the central artifact store that connects build pipelines to runtime clusters.",
     "d": "del",
     "src": "prep",
     "id": "q0259"
@@ -3902,13 +3902,13 @@
     "q": "What is \"pipeline-as-code\" in the context of CI/CD?",
     "opts": [
       "Writing application code directly within the CI/CD tool's UI.",
-      "Defining the CI/CD pipeline's stages, steps, and configuration using code stored in version control (e.g., Jenkinsfile, GitLab CI YAML).",
+      "Defining the pipeline in files kept in version control.",
       "Generating pipeline definitions automatically based on monitoring data.",
       "A specific programming language used exclusively for writing CI/CD pipelines.",
       "Storing pipeline execution logs as application code."
     ],
     "correct": 1,
-    "expl": "Pipeline-as-code treats the definition of the build, test, and deployment pipeline itself as code. This definition lives in version control alongside the application code, enabling versioning, review, and easier management of the pipeline's structure and logic.",
+    "expl": "Pipeline-as-code treats the definition of the build, test, and deployment pipeline itself as code. This definition lives in version control alongside the application code, enabling versioning, review, and easier management of the pipeline's structure and logic. Examples are a Jenkinsfile, .gitlab-ci.yml, or a GitHub Actions workflow file.",
     "d": "del",
     "src": "prep",
     "id": "q0266"
@@ -3947,8 +3947,8 @@
     "q": "In a GitOps workflow, how are changes typically promoted across different environments (e.g., staging to production)?",
     "opts": [
       "By directly modifying the live production cluster using kubectl.",
-      "By manually copying manifests from a staging directory to a production directory on a local machine.",
-      "By merging or promoting changes between branches or directories in the Git repository that represent different environments.",
+      "By copying manifests by hand from a staging folder to a production folder on a laptop.",
+      "By merging the change into the production branch or directory in Git.",
       "By re-running the entire CI pipeline with a \"production\" flag.",
       "By configuring the GitOps operator to ignore environment differences."
     ],
@@ -3961,14 +3961,14 @@
   {
     "q": "What is the significance of using unique, immutable tags (e.g., Git SHA, semantic version) for container images in a CI/CD pipeline?",
     "opts": [
-      "It allows developers to overwrite existing tags like latest for simplicity.",
-      "It makes it difficult to track which version of the code is running in production.",
-      "It ensures that deployments are predictable and repeatable, always pulling the exact intended version of the image.",
+      "It lets developers overwrite existing tags like latest for simplicity.",
+      "It lets nodes skip the registry and copy images from each other.",
+      "It makes deployments repeatable and rollbacks reliable.",
       "It reduces the storage space required in the container registry.",
-      "It is primarily for aesthetic purposes in dashboard displays."
+      "It makes the container runtime scan images before starting them."
     ],
     "correct": 2,
-    "expl": "Using mutable tags like latest is dangerous, as the underlying image can change without the deployment configuration changing, leading to unexpected behavior. Immutable tags ensure that myapp:v1.2.3 always refers to the exact same image build, making deployments deterministic and rollbacks reliable.",
+    "expl": "Using mutable tags like latest is dangerous, as the underlying image can change without the deployment configuration changing, leading to unexpected behavior. Immutable tags ensure that myapp:v1.2.3 always refers to the exact same image build, making deployments deterministic and rollbacks reliable. A tag is only immutable if the team or the registry enforces it; an image digest (sha256:...) cannot change at all.",
     "d": "del",
     "src": "prep",
     "id": "q0270"
@@ -4021,9 +4021,9 @@
     "q": "Which component is typically NOT considered part of a core GitOps workflow?",
     "opts": [
       "A Git repository containing declarative manifests.",
-      "An automated mechanism to apply changes from Git to the cluster (Operator).",
-      "A mechanism to observe the cluster state and compare it with Git (Operator).",
-      "An imperative script run manually by developers to deploy applications.",
+      "An automated mechanism that applies changes from Git to the cluster.",
+      "A mechanism that compares the state of the cluster with Git.",
+      "A script that developers run by hand to deploy applications.",
       "A feedback mechanism reporting synchronization status."
     ],
     "correct": 3,
@@ -4051,8 +4051,8 @@
     "q": "What does \"Shift Left\" mean in the context of security in application delivery?",
     "opts": [
       "Focusing security exclusively on runtime admission control in production clusters.",
-      "Integrating security checks and practices earlier in the development lifecycle (e.g., in CI).",
-      "Assigning all security responsibilities solely to a dedicated security team.",
+      "Moving security checks to earlier stages of development.",
+      "Assigning all security work to a dedicated security team.",
       "Adopting a zero-trust network model as the only security control.",
       "Shifting security responsibility to the SRE on-call rotation."
     ],
@@ -4081,7 +4081,7 @@
     "q": "What is the purpose of a \"smoke test\" in a CD pipeline, often run immediately after deployment?",
     "opts": [
       "To perform comprehensive end-to-end functional testing of all features.",
-      "To check the basic health and availability of the newly deployed application or service.",
+      "To check quickly that the new version is up and answers requests.",
       "To run security vulnerability scans on the deployed application.",
       "To gather detailed performance metrics under simulated heavy load.",
       "To verify the configuration stored in the Git repository."
@@ -4093,16 +4093,16 @@
     "id": "q0278"
   },
   {
-    "q": "How does GitOps handle failed deployments or rollbacks compared to traditional methods?",
+    "q": "How is a failed deployment typically rolled back when a cluster is managed with GitOps?",
     "opts": [
-      "Rollbacks require complex manual intervention on the cluster.",
-      "Failures are ignored until the next successful Git commit.",
-      "Rollbacks are typically achieved by reverting the change in Git and letting the operator synchronize the cluster to the previous known good state.",
-      "Failed deployments automatically trigger a full cluster rebuild.",
-      "Rollbacks are not possible within a GitOps framework."
+      "By editing the live objects in the cluster until they are healthy.",
+      "By redeploying the last image from the CI server's cache.",
+      "By reverting the change in Git so that the operator syncs it.",
+      "By restoring the cluster from the latest etcd snapshot.",
+      "By restarting the GitOps operator so that it picks a stable version."
     ],
     "correct": 2,
-    "expl": "Because the desired state is versioned in Git, rolling back is often as simple as git revert <commit-hash>. The GitOps operator detects this change in the desired state (now pointing to the older configuration) and automatically rolls the cluster back accordingly.",
+    "expl": "Because the desired state is versioned in Git, rolling back is often as simple as git revert <commit-hash>. The GitOps operator detects this change in the desired state (now pointing to the older configuration) and automatically rolls the cluster back accordingly. Editing live objects does not last, because the operator sees the edit as drift from Git.",
     "d": "del",
     "src": "prep",
     "id": "q0279"
@@ -4111,7 +4111,7 @@
     "q": "What is the relationship between Continuous Integration (CI) and GitOps?",
     "opts": [
       "GitOps replaces the need for a CI server entirely.",
-      "CI builds artifacts (e.g., container images); GitOps often consumes these artifacts for deployment based on Git state.",
+      "CI builds images; GitOps deploys the versions named in Git.",
       "CI is responsible for deploying manifests; GitOps is responsible for building images.",
       "They are mutually exclusive approaches to application delivery.",
       "GitOps is a specific tool used only within CI pipelines."
@@ -4123,13 +4123,13 @@
     "id": "q0280"
   },
   {
-    "q": "Which cloud-native principle supports the idea of automating infrastructure provisioning alongside application deployment?",
+    "q": "Which practice provisions servers, networks, and clusters automatically from versioned definition files?",
     "opts": [
-      "Infrastructure as Code (IaC)",
-      "Manual server configuration",
-      "Stateful application design",
-      "High latency tolerance",
-      "Reactive programming"
+      "Infrastructure as Code",
+      "Platform as a Service",
+      "Service discovery",
+      "Horizontal scaling",
+      "Progressive delivery"
     ],
     "correct": 0,
     "expl": "IaC involves managing and provisioning infrastructure (networks, servers, load balancers, Kubernetes clusters) through machine-readable definition files (code), rather than manual configuration. This allows infrastructure changes to be versioned, tested, and automated alongside application code delivery.",
@@ -4170,11 +4170,11 @@
   {
     "q": "What is a key benefit of decoupling application configuration from container images?",
     "opts": [
-      "It simplifies the container build process by including configuration directly.",
-      "It allows the same container image to be deployed across different environments with varying configurations.",
-      "It eliminates the need for version control for configuration.",
-      "It makes container images larger and slower to pull.",
-      "It prevents the use of Kubernetes ConfigMaps and Secrets."
+      "It lets developers change application code without a rebuild.",
+      "It lets the same image run in every environment.",
+      "It removes the need to keep configuration in version control.",
+      "It makes images pull faster by sharing layers between nodes.",
+      "It encrypts the configuration before it reaches the container."
     ],
     "correct": 1,
     "expl": "Baking configuration into images requires rebuilding the image for every configuration change (e.g., database URL). Externalizing configuration (via ConfigMaps, Secrets, environment variables populated by the delivery system) allows the same immutable image artifact to be promoted across environments (dev, staging, prod) by applying different configurations.",
@@ -4202,12 +4202,12 @@
     "opts": [
       "Helm replaces the Git repository as the source of truth.",
       "Helm is the GitOps operator that reconciles the cluster state.",
-      "Helm charts (stored in Git) can declaratively define the application, and GitOps tools deploy/manage Helm releases based on Git state.",
+      "Helm charts in Git describe the app, and the operator deploys them.",
       "Helm is used only for building container images within the CI pipeline.",
       "Helm directly monitors application performance and triggers rollbacks."
     ],
     "correct": 2,
-    "expl": "Helm charts provide a way to package and template Kubernetes applications. In a GitOps context, the desired state in Git might be defined using Helm charts and value files. The GitOps operator then uses Helm commands (e.g., helm template, helm install/upgrade) under the hood to render manifests and manage the application release.",
+    "expl": "Helm charts provide a way to package and template Kubernetes applications. In a GitOps context, the desired state in Git might be defined using Helm charts and value files. The operator then renders and applies them: Argo CD runs helm template and applies the resulting manifests, while Flux's helm-controller performs real Helm installs and upgrades.",
     "d": "del",
     "src": "prep",
     "id": "q0286"
@@ -4277,9 +4277,9 @@
     "opts": [
       "By maintaining completely separate, unrelated Git repositories for each cluster.",
       "By using the exact same manifests for all clusters, ignoring differences.",
-      "Using tooling like Kustomize or Helm to manage base configurations and environment-specific overlays/values within a single or related Git repositories.",
+      "By sharing a common base and adding an overlay or values file per cluster.",
       "By manually applying changes to each cluster sequentially.",
-      "By running a different GitOps operator in each cluster with identical config."
+      "By running a different GitOps operator in each cluster with its own format."
     ],
     "correct": 2,
     "expl": "Tools like Kustomize (using overlays) or Helm (using value files) allow defining a common base configuration and layering environment-specific settings (e.g., replica counts, resource limits, domain names) on top. This promotes DRY (Don't Repeat Yourself) principles while managing configurations across environments in Git.",
@@ -4365,11 +4365,11 @@
   {
     "q": "What is a key outcome of adopting mature CI/CD practices?",
     "opts": [
-      "Longer lead times for changes due to increased process overhead.",
-      "Reduced deployment frequency to minimize risk.",
-      "Faster, more reliable delivery of value to end-users through automation and rapid feedback.",
-      "Increased reliance on manual testing and deployment procedures.",
-      "Complete elimination of bugs in production environments."
+      "Fewer but larger releases, which lowers the risk.",
+      "Less need for monitoring once tests have passed.",
+      "Faster and more reliable releases for end users.",
+      "More manual checks before each production release.",
+      "No more defects in the production environment."
     ],
     "correct": 2,
     "expl": "Mature CI/CD pipelines automate the build, test, and deployment process, significantly reducing lead time (time from commit to production) and enabling more frequent, reliable releases. This allows businesses to deliver features and fixes to users faster and get feedback more quickly.",
@@ -4713,7 +4713,7 @@
       "A component that sends alerts to notification channels",
       "A database that stores long-term metric data",
       "A client library for instrumenting application code",
-      "A piece of software that exposes metrics from third-party systems",
+      "A program that exposes metrics for another system",
       "A dashboard for visualizing metrics"
     ],
     "correct": 3,
@@ -4740,11 +4740,11 @@
   {
     "q": "Which principle is central to the GitOps methodology for application and infrastructure deployment?",
     "opts": [
-      "Using imperative scripts stored in Git",
-      "Managing only stateless applications via Git",
-      "Treating Git as the single source of truth for desired state",
-      "Requiring manual approval for all Git commits",
-      "Using Git LFS for storing container images"
+      "Running imperative scripts that are stored in Git",
+      "Managing only stateless applications through Git",
+      "Treating Git as the source of truth",
+      "Approving every Git commit by hand before the sync",
+      "Using Git LFS to store container images"
     ],
     "correct": 2,
     "expl": "GitOps emphasizes a declarative approach where the entire desired state of the system (applications, infrastructure) is described in Git, and an automated process ensures the live environment converges to this state.",
@@ -4757,9 +4757,9 @@
     "opts": [
       "A running application in production",
       "A new Kubernetes cluster provisioned",
-      "A tested and versioned container image/artifact",
-      "A detailed cost analysis report",
-      "A set of user stories for the next sprint"
+      "A tested, versioned container image",
+      "A dashboard of production metrics",
+      "A rollout plan approved by operations"
     ],
     "correct": 2,
     "expl": "The CI phase focuses on building the application, running automated tests, and producing a reliable, versioned artifact (often a container image) that is ready for deployment.",
@@ -4773,7 +4773,7 @@
       "It eliminates the need for testing",
       "It reduces infrastructure costs significantly",
       "It enables faster, more reliable software releases",
-      "It automatically writes application code",
+      "It guarantees that releases contain no bugs",
       "It replaces the need for version control systems"
     ],
     "correct": 2,
@@ -4982,7 +4982,7 @@
     "opts": [
       "The version number of the target application.",
       "The number of active user connections to the target.",
-      "Whether Prometheus was able to successfully scrape the target.",
+      "Whether the last scrape of the target succeeded.",
       "The CPU utilization of the target.",
       "The total uptime of the target since it started."
     ],
@@ -5087,12 +5087,12 @@
     "opts": [
       "Writing metrics directly to Prometheus's storage.",
       "Pushing metrics to a Prometheus Pushgateway.",
-      "Exposing an HTTP endpoint (e.g., /metrics) for scraping.",
+      "Serving an HTTP endpoint for scraping.",
       "Sending metrics via syslog to a collector.",
       "Using SNMP traps to send metric data."
     ],
     "correct": 2,
-    "expl": "Applications instrumented with Prometheus client libraries typically expose their metrics on an HTTP endpoint (commonly /metrics) in a specific format that Prometheus can then periodically scrape.",
+    "expl": "Applications instrumented with Prometheus client libraries typically expose their metrics on an HTTP endpoint (commonly /metrics) in a specific format that Prometheus can then periodically scrape. Pushing to the Pushgateway is meant only for short-lived batch jobs.",
     "d": "obs",
     "src": "prep",
     "id": "q0345"
@@ -5468,10 +5468,10 @@
   {
     "q": "What are the three pillars of observability in cloud native systems?",
     "opts": [
-      "Alerts, Dashboards, Reports",
+      "Logs, Alerts, Reports",
       "Logs, Metrics, Traces",
-      "Monitoring, Logging, Profiling",
-      "Scaling, Scheduling, Storing"
+      "Metrics, Events, Costs",
+      "Traces, Probes, Alerts"
     ],
     "correct": 1,
     "expl": "Logs (events), Metrics (measurements over time), and Traces (request flows) are considered the fundamental pillars of observability.",
@@ -5806,11 +5806,11 @@
     "opts": [
       "SQL",
       "PromQL",
-      "JSONPath",
-      "YAML"
+      "LogQL",
+      "GraphQL"
     ],
     "correct": 1,
-    "expl": "PromQL (Prometheus Query Language) is the powerful functional query language used to select and aggregate time series data.",
+    "expl": "PromQL (Prometheus Query Language) is the powerful functional query language used to select and aggregate time series data. LogQL is the similar language used by Grafana Loki for logs.",
     "d": "obs",
     "src": "prep",
     "id": "q0396"
@@ -5895,7 +5895,7 @@
     "opts": [
       "It makes rollbacks significantly more difficult than traditional methods.",
       "It requires developers to have direct kubectl apply access to production clusters.",
-      "Managing secrets securely within a Git-based workflow requires careful handling (e.g., using sealed secrets, external secret managers).",
+      "Secrets cannot be committed to Git in plain text.",
       "It eliminates the need for any CI pipeline processes like building and testing.",
       "It only works with specific proprietary Git hosting providers."
     ],
@@ -5984,7 +5984,7 @@
     "q": "How do feature flags complement CI/CD and progressive delivery strategies like canary releases?",
     "opts": [
       "Feature flags replace the need for CI/CD pipelines entirely.",
-      "Feature flags allow enabling/disabling application features at runtime without requiring a full redeployment.",
+      "Feature flags turn features on or off without a redeployment.",
       "Feature flags are used only for configuring infrastructure components.",
       "Feature flags eliminate the need for version control systems.",
       "Feature flags require manual code changes for every activation."
@@ -6488,7 +6488,7 @@
     "opts": [
       "Using Git purely as a backup mechanism for cluster snapshots",
       "Manually applying kubectl commands and recording them in Git afterward",
-      "Declaring desired state in Git and using an automated agent to reconcile the cluster",
+      "Declaring state in Git and letting an agent reconcile the cluster",
       "Pushing container images directly from developer laptops to production"
     ],
     "correct": 2,
@@ -6580,13 +6580,13 @@
   {
     "q": "Which format is most widely adopted for structured application logs?",
     "opts": [
-      "Plain unstructured text",
-      "JSON (one object per line)",
-      "Syslog RFC 3164",
+      "XML",
+      "JSON",
+      "Syslog",
       "CSV"
     ],
     "correct": 1,
-    "expl": "Line-delimited JSON is the de facto structured logging format — compact, machine-parseable, and supported by all major aggregators (Loki, Elasticsearch, CloudWatch, Datadog). Plain text lacks structure, syslog has limited fields, and CSV is awkward for nested or optional data.",
+    "expl": "JSON, usually written as one object per line, is the de facto structured logging format: compact, machine-parseable, and supported by all major aggregators (Loki, Elasticsearch, CloudWatch, Datadog). XML is verbose, syslog has limited fields, and CSV is awkward for nested or optional data.",
     "d": "obs",
     "src": "form",
     "id": "q0452"
@@ -6606,7 +6606,7 @@
     "id": "q0453"
   },
   {
-    "q": "Which Prometheus metric type should be used for a value that only increases (e.g., an error_count)?",
+    "q": "Which Prometheus metric type should be used for a value that only increases (e.g., total HTTP requests)?",
     "opts": [
       "Histogram",
       "Gauge",
